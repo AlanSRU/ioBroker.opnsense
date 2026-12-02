@@ -238,6 +238,9 @@ tests.integration(path.join(__dirname, '..'), {
             it('does not act on a kept switch of a switched-off feature', async function () {
                 this.timeout(10000);
                 await make(`firewall.rules.${RULE_KEY}.enabled`, 'state', { role: 'switch.enable', write: true });
+                // the uuid next to it, as a kept subtree has it: without the guard the toggle would go out
+                await make(`firewall.rules.${RULE_KEY}.uuid`, 'state', { type: 'string', role: 'text' });
+                await harness.states.setStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.uuid`, { val: RULE, ack: true });
                 await harness.states.setStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.enabled`, { val: true, ack: false });
                 await new Promise(r => setTimeout(r, 1500));
                 expect(mock.calls('POST', `/api/firewall/filter/toggle_rule/${RULE}/1`)).to.have.length(0);

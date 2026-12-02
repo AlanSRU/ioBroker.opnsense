@@ -101,7 +101,8 @@ The adapter polls in four groups, each with its own interval:
 
 All API calls run one after another, and each group waits for its previous run to finish, so a slow firewall is never flooded.
 Each feature can be switched off; its objects are then deleted when the adapter starts, except where a state has history or
-other custom settings (the log says which). Firewall rules and aliases are off by default; with **Only rules whose description contains**
+other custom settings (the log says which). Switching off **Read DHCP leases and ARP table** also deletes the presence devices, with
+the names you gave them. Firewall rules and aliases are off by default; with **Only rules whose description contains**
 you can limit the rules to the ones you tagged, for example with `[iob]` in their description.
 
 **Check for firmware updates once a day** (on by default) asks the firewall to contact its package mirror, unless the firewall
