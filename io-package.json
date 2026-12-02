@@ -1,0 +1,153 @@
+{
+  "common": {
+    "name": "opnsense",
+    "version": "0.0.1",
+    "news": {
+      "0.0.1": {
+        "en": "Initial release",
+        "de": "Erste Version",
+        "ru": "Первый выпуск",
+        "pt": "Versão inicial",
+        "nl": "Eerste versie",
+        "fr": "Version initiale",
+        "it": "Versione iniziale",
+        "es": "Versión inicial",
+        "pl": "Pierwsza wersja",
+        "uk": "Перший випуск",
+        "zh-cn": "初始版本"
+      }
+    },
+    "titleLang": {
+      "en": "OPNsense",
+      "de": "OPNsense",
+      "ru": "OPNsense",
+      "pt": "OPNsense",
+      "nl": "OPNsense",
+      "fr": "OPNsense",
+      "it": "OPNsense",
+      "es": "OPNsense",
+      "pl": "OPNsense",
+      "uk": "OPNsense",
+      "zh-cn": "OPNsense"
+    },
+    "desc": {
+      "en": "Monitor and control OPNsense firewalls through their built-in API: system health, interfaces, gateways, services, DHCP and presence, VPN, CARP, firewall rules and aliases",
+      "de": "Überwacht und steuert OPNsense-Firewalls über ihre eingebaute API: Systemzustand, Schnittstellen, Gateways, Dienste, DHCP und Anwesenheit, VPN, CARP, Firewall-Regeln und Aliase",
+      "ru": "Мониторинг и управление межсетевыми экранами OPNsense через их встроенный API: состояние системы, интерфейсы, шлюзы, службы, DHCP и присутствие, VPN, CARP, правила и псевдонимы брандмауэра",
+      "pt": "Monitora e controla firewalls OPNsense através da sua API integrada: estado do sistema, interfaces, gateways, serviços, DHCP e presença, VPN, CARP, regras e aliases de firewall",
+      "nl": "Bewaakt en beheert OPNsense-firewalls via hun ingebouwde API: systeemstatus, interfaces, gateways, services, DHCP en aanwezigheid, VPN, CARP, firewallregels en aliassen",
+      "fr": "Surveille et contrôle les pare-feu OPNsense via leur API intégrée : état du système, interfaces, passerelles, services, DHCP et présence, VPN, CARP, règles et alias du pare-feu",
+      "it": "Monitora e controlla i firewall OPNsense tramite la loro API integrata: stato del sistema, interfacce, gateway, servizi, DHCP e presenza, VPN, CARP, regole e alias del firewall",
+      "es": "Supervisa y controla firewalls OPNsense a través de su API integrada: estado del sistema, interfaces, puertas de enlace, servicios, DHCP y presencia, VPN, CARP, reglas y alias de firewall",
+      "pl": "Monitoruje i steruje zaporami OPNsense przez ich wbudowane API: stan systemu, interfejsy, bramy, usługi, DHCP i obecność, VPN, CARP, reguły i aliasy zapory",
+      "uk": "Відстежує та керує брандмауерами OPNsense через їхній вбудований API: стан системи, інтерфейси, шлюзи, служби, DHCP і присутність, VPN, CARP, правила та псевдоніми брандмауера",
+      "zh-cn": "通过 OPNsense 内置 API 监控和控制 OPNsense 防火墙：系统状态、接口、网关、服务、DHCP 和在线状态、VPN、CARP、防火墙规则和别名"
+    },
+    "authors": [
+      "Alan Paris <alan.paris@scottish.rugby>"
+    ],
+    "keywords": [
+      "opnsense",
+      "firewall",
+      "router",
+      "vpn",
+      "dhcp",
+      "presence"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "icon": "opnsense.png",
+    "enabled": true,
+    "extIcon": "https://raw.githubusercontent.com/AlanSRU/ioBroker.opnsense/main/admin/opnsense.png",
+    "readme": "https://github.com/AlanSRU/ioBroker.opnsense/blob/main/README.md",
+    "loglevel": "info",
+    "tier": 2,
+    "mode": "daemon",
+    "type": "network",
+    "compact": true,
+    "nogit": true,
+    "connectionType": "local",
+    "dataSource": "poll",
+    "adminUI": {
+      "config": "json"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.8.23"
+      }
+    ],
+    "supportedMessages": {
+      "custom": true
+    }
+  },
+  "native": {
+    "host": "",
+    "port": 443,
+    "protocol": "https",
+    "tlsMode": "fingerprint",
+    "certFingerprint": "",
+    "apiKey": "",
+    "apiSecret": "",
+    "requestTimeout": 10,
+    "intervalFast": 10,
+    "intervalStatus": 30,
+    "intervalNetwork": 60,
+    "intervalConfig": 300,
+    "enableInterfaces": true,
+    "enableGateways": true,
+    "enableServices": true,
+    "allowServiceControl": true,
+    "enableNetwork": true,
+    "trackAllHosts": false,
+    "presenceGrace": 180,
+    "presenceProbe": true,
+    "presenceDevices": [],
+    "enableVpn": true,
+    "enableCarp": true,
+    "enableFirewallRules": false,
+    "ruleFilter": "",
+    "enableAliases": false,
+    "checkUpdates": true,
+    "allowPowerControl": false
+  },
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": "Information"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "role": "indicator.connected",
+        "name": "Device or service connected",
+        "type": "boolean",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ],
+  "protectedNative": [
+    "apiKey",
+    "apiSecret"
+  ],
+  "encryptedNative": [
+    "apiKey",
+    "apiSecret"
+  ]
+}

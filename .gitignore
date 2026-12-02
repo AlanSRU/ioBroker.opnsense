@@ -1,0 +1,32 @@
+# No dot-directories except github/vscode
+.*/
+!.vscode/
+!.github/
+
+*.code-workspace
+node_modules
+nbproject
+
+# compiled output: built by CI before publishing (common.nogit in io-package.json)
+build/
+
+# npm package files
+iobroker.*.tgz
+
+Thumbs.db
+.commitinfo
+
+# i18n intermediate files
+admin/i18n/flat.txt
+admin/i18n/*/flat.txt
+
+# local-only dev notes
+CLAUDE.md
+
+# Local pre-release review marker (iobroker-dev release gate) — never commit
+.review/
+
+# OS and tooling junk
+.DS_Store
+npm-debug.log*
+.dev-server/
