@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Verifieer bij vertrouwde CA's",
     "Versions, rules, aliases": "Versies, regels, aliassen",
     "apiKeyHelp": "Maak de sleutel aan onder System > Access > Users (gebruiker bewerken, API keys). Geef die gebruiker alleen de rechten uit de README.",
-    "fingerprintHelp": "Moet overeenkomen met het certificaat dat de firewall presenteert. Lees het met de knop en vergelijk het met Systeem > Certificaten op de firewall.",
+    "fingerprintHelp": "Moet overeenkomen met het certificaat dat de firewall presenteert. Lees het met de knop en vergelijk het met Systeem > Trust > Certificaten op de firewall.",
     "graceHelp": "Voorkomt valse afwezigheden wanneer een telefoon kortstondig slaapt. 0 = afwezig zodra het niet gezien wordt.",
     "hostHelp": "IP-adres of hostnaam van de OPNsense-webinterface",
     "powerHelp": "Creëert de knoppen control.reboot en control.halt. Iedereen die statussen kan schrijven, kan vervolgens uw netwerk uitschakelen.",

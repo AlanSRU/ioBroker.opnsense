@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Verify with trusted CAs",
     "Versions, rules, aliases": "Versions, rules, aliases",
     "apiKeyHelp": "Create the key under System > Access > Users (edit a user, API keys). Give that user only the privileges listed in the README.",
-    "fingerprintHelp": "Must match the certificate the firewall presents. Read it with the button and compare it with System > Certificates on the firewall.",
+    "fingerprintHelp": "Must match the certificate the firewall presents. Read it with the button and compare it with System > Trust > Certificates on the firewall.",
     "graceHelp": "Avoids false absences when a phone briefly sleeps. 0 = absent as soon as it is not seen.",
     "hostHelp": "IP address or host name of the OPNsense web interface",
     "powerHelp": "Creates the control.reboot and control.halt buttons. Anyone who can write states can then switch off your network.",

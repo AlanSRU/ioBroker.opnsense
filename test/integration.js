@@ -92,6 +92,13 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitFor(() => mock.calls('POST', '/api/core/service/restart/dpinger/WAN_DHCP')[0]);
             });
 
+            it('ignores false written to a button', async function () {
+                this.timeout(20000);
+                await harness.states.setStateAsync('opnsense.0.services.dpinger_WAN_DHCP.stop', { val: false, ack: false });
+                await new Promise(r => setTimeout(r, 1500));
+                expect(mock.calls('POST', '/api/core/service/stop/dpinger/WAN_DHCP')).to.have.length(0);
+            });
+
             it('switches a firewall rule by UUID and applies', async function () {
                 this.timeout(20000);
                 await harness.states.setStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.enabled`, { val: true, ack: false });

@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Sprawdź w zaufanych urzędach certyfikacji",
     "Versions, rules, aliases": "Wersje, reguły, aliasy",
     "apiKeyHelp": "Utwórz klucz w System > Access > Users (edytuj użytkownika, API keys). Nadaj temu użytkownikowi tylko uprawnienia wymienione w README.",
-    "fingerprintHelp": "Musi odpowiadać certyfikatowi prezentowanemu przez zaporę sieciową. Przeczytaj go za pomocą przycisku i porównaj z System > Certyfikaty na zaporze ogniowej.",
+    "fingerprintHelp": "Musi odpowiadać certyfikatowi prezentowanemu przez zaporę sieciową. Przeczytaj go za pomocą przycisku i porównaj z System > Trust > Certyfikaty na zaporze ogniowej.",
     "graceHelp": "Pozwala uniknąć fałszywych nieobecności, gdy telefon na krótko śpi. 0 = nieobecny, gdy nie jest widoczny.",
     "hostHelp": "Adres IP lub nazwa hosta interfejsu WWW OPNsense",
     "powerHelp": "Tworzy przyciski control.reboot i control.halt. Każdy, kto może zapisywać stany, może następnie wyłączyć sieć.",

@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Verificar con CA confiables",
     "Versions, rules, aliases": "Versiones, reglas, alias",
     "apiKeyHelp": "Cree la clave en System > Access > Users (editar un usuario, API keys). Dé a ese usuario solo los privilegios indicados en el README.",
-    "fingerprintHelp": "Debe coincidir con el certificado que presenta el firewall. Léelo con el botón y compáralo con Sistema > Certificados en el firewall.",
+    "fingerprintHelp": "Debe coincidir con el certificado que presenta el firewall. Léelo con el botón y compáralo con Sistema > Trust > Certificados en el firewall.",
     "graceHelp": "Evita falsas ausencias cuando un teléfono duerme brevemente. 0 = ausente en cuanto no se ve.",
     "hostHelp": "Dirección IP o nombre de host de la interfaz web de OPNsense",
     "powerHelp": "Crea los botones control.reboot y control.halt. Cualquiera que pueda escribir estados puede desconectar su red.",

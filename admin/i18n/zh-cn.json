@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "与受信任的 CA 进行验证",
     "Versions, rules, aliases": "版本、规则、别名",
     "apiKeyHelp": "在 System > Access > Users 中创建密钥（编辑用户，API keys）。只授予该用户 README 中列出的权限。",
-    "fingerprintHelp": "必须与防火墙提供的证书匹配。使用 按钮读取它，并将其与防火墙上的系统 > 证书进行比较。",
+    "fingerprintHelp": "必须与防火墙提供的证书匹配。使用 按钮读取它，并将其与防火墙上的系统 > Trust > 证书进行比较。",
     "graceHelp": "避免手机短暂休眠时出现假缺席。 0 = 一旦看不见就消失。",
     "hostHelp": "OPNsense 网页界面的 IP 地址或主机名",
     "powerHelp": "创建 control.reboot 和 control.halt 按钮。任何可以写入状态的人都可以关闭您的网络。",

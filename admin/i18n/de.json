@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Mit vertrauenswürdigen Zertifizierungsstellen prüfen",
     "Versions, rules, aliases": "Versionen, Regeln, Aliase",
     "apiKeyHelp": "Den Schlüssel unter System > Zugang > Benutzer anlegen (Benutzer bearbeiten, API-Schlüssel). Dem Benutzer nur die in der README genannten Rechte geben.",
-    "fingerprintHelp": "Muss zum Zertifikat passen, das die Firewall vorlegt. Mit der Schaltfläche auslesen und mit System > Certificates auf der Firewall vergleichen.",
+    "fingerprintHelp": "Muss zum Zertifikat passen, das die Firewall vorlegt. Mit der Schaltfläche auslesen und mit System > Trust > Certificates auf der Firewall vergleichen.",
     "graceHelp": "Verhindert falsche Abwesenheit, wenn ein Telefon kurz schläft. 0 = abwesend, sobald es nicht mehr gesehen wird.",
     "hostHelp": "IP-Adresse oder Hostname der OPNsense-Weboberfläche",
     "powerHelp": "Legt die Schaltflächen control.reboot und control.halt an. Wer Datenpunkte schreiben darf, kann dann Ihr Netzwerk abschalten.",

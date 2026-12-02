@@ -619,6 +619,14 @@ class Opnsense extends utils.Adapter {
 
     /** Executes a command written to a state. Returns false when the id is not a command. */
     private async command(rel: string, val: ioBroker.StateValue): Promise<boolean> {
+        // buttons act on a press (true) only: a script resetting one to false must not halt the firewall
+        if (
+            val !== true &&
+            /^(services\.[^.]+\.(start|stop|restart)|control\.(reboot|halt)|devices\.[^.]+\.wake)$/.test(rel)
+        ) {
+            this.log.debug(`Ignoring ${rel} = ${String(val)}: buttons act on true only`);
+            return true;
+        }
         let m: RegExpExecArray | null;
         if ((m = /^services\.([^.]+)\.(start|stop|restart)$/.exec(rel))) {
             if (!this.settings?.serviceControl) {

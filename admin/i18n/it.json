@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Verificare con CA attendibili",
     "Versions, rules, aliases": "Versioni, regole, alias",
     "apiKeyHelp": "Crea la chiave in System > Access > Users (modifica un utente, API keys). Concedi a quell'utente solo i privilegi elencati nel README.",
-    "fingerprintHelp": "Deve corrispondere al certificato presentato dal firewall. Leggilo con il pulsante e confrontalo con Sistema > Certificati sul firewall.",
+    "fingerprintHelp": "Deve corrispondere al certificato presentato dal firewall. Leggilo con il pulsante e confrontalo con Sistema > Trust > Certificati sul firewall.",
     "graceHelp": "Evita le false assenze quando il telefono va in pausa per breve tempo. 0 = assente appena non si vede.",
     "hostHelp": "Indirizzo IP o nome host dell'interfaccia web di OPNsense",
     "powerHelp": "Crea i pulsanti control.reboot e control.halt. Chiunque possa scrivere stati può quindi spegnere la rete.",

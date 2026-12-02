@@ -45,7 +45,7 @@
     "Verify with trusted CAs": "Vérifiez auprès des autorités de certification de confiance",
     "Versions, rules, aliases": "Versions, règles, alias",
     "apiKeyHelp": "Créez la clé sous System > Access > Users (modifier un utilisateur, API keys). Donnez à cet utilisateur uniquement les privilèges listés dans le README.",
-    "fingerprintHelp": "Doit correspondre au certificat présenté par le pare-feu. Lisez-le avec le bouton et comparez-le avec Système > Certificats sur le pare-feu.",
+    "fingerprintHelp": "Doit correspondre au certificat présenté par le pare-feu. Lisez-le avec le bouton et comparez-le avec Système > Trust > Certificats sur le pare-feu.",
     "graceHelp": "Évite les fausses absences lorsqu'un téléphone se met brièvement en veille. 0 = absent dès qu'il n'est pas vu.",
     "hostHelp": "Adresse IP ou nom d'hôte de l'interface web OPNsense",
     "powerHelp": "Crée les boutons control.reboot et control.halt. Toute personne capable d'écrire des états peut alors désactiver votre réseau.",
