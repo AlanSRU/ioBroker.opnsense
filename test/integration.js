@@ -176,5 +176,72 @@ tests.integration(path.join(__dirname, '..'), {
                 await until('opnsense.0.info.connection', false, 55000);
             });
         });
+
+        suite('with features switched off', getHarness => {
+            const mock = new MockOpnSense();
+            let harness;
+            const exists = async id => !!(await harness.objects.getObjectAsync(`opnsense.0.${id}`));
+            const make = (id, type, common = {}) =>
+                harness.objects.setObjectAsync(`opnsense.0.${id}`, {
+                    type,
+                    common: {
+                        name: id,
+                        ...(type === 'state' ? { type: 'boolean', role: 'indicator', read: true, write: false } : {}),
+                        ...common,
+                    },
+                    native: {},
+                });
+
+            before(async function () {
+                this.timeout(60000);
+                const port = await mock.start();
+                mock.data = fixtureData();
+                harness = getHarness();
+                // objects as a run with every feature on left them
+                await make('vpn', 'folder');
+                await make('vpn.ipsec', 'folder');
+                await make('vpn.ipsec.connected', 'state');
+                await make('firewall', 'folder');
+                await make('firewall.rules', 'folder');
+                await make(`firewall.rules.${RULE_KEY}`, 'channel');
+                await make(`firewall.rules.${RULE_KEY}.enabled`, 'state', { role: 'switch.enable', write: true });
+                await make('interfaces', 'folder');
+                await make('interfaces.wan', 'channel');
+                await make('interfaces.wan.up', 'state', { custom: { 'history.0': { enabled: true } } });
+                await harness.changeAdapterConfig('opnsense', {
+                    native: {
+                        host: '127.0.0.1',
+                        port,
+                        tlsMode: 'fingerprint',
+                        certFingerprint: CERT_FINGERPRINT,
+                        apiKey: API_KEY,
+                        apiSecret: API_SECRET,
+                        enableVpn: false,
+                        enableInterfaces: false,
+                        enableFirewallRules: false,
+                        enableAliases: false,
+                    },
+                });
+                await harness.startAdapterAndWait(true);
+            });
+
+            after(() => mock.stop());
+
+            it('removes their objects, but keeps those with history settings', async function () {
+                this.timeout(30000);
+                await waitFor(() => exists('gateways'));
+                expect(await exists('vpn')).to.equal(false);
+                expect(await exists('firewall')).to.equal(false);
+                expect(await exists('interfaces.wan.up')).to.equal(true);
+            });
+
+            it('does not act on a kept switch of a switched-off feature', async function () {
+                this.timeout(10000);
+                await make(`firewall.rules.${RULE_KEY}.enabled`, 'state', { role: 'switch.enable', write: true });
+                await harness.states.setStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.enabled`, { val: true, ack: false });
+                await new Promise(r => setTimeout(r, 1500));
+                expect(mock.calls('POST', `/api/firewall/filter/toggle_rule/${RULE}/1`)).to.have.length(0);
+            });
+        });
     },
 });

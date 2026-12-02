@@ -177,13 +177,32 @@ class Opnsense extends utils.Adapter {
         callback();
     }
 
-    /** Removes objects for things the user switched off where keeping them would mislead (controls). */
+    /**
+     * Removes the objects of features the user switched off: their values would freeze, and switches in them would
+     * still act on the firewall. Subtrees with history or other custom settings stay (see ObjectWriter.remove).
+     */
     private async cleanUpDisabledParts(s: Settings): Promise<void> {
         const w = this.writer;
-        if (!s.powerControl && w.has('control')) {
-            await w.remove('control');
+        const off: [boolean, string][] = [
+            [s.powerControl, 'control'],
+            [s.interfaces, 'interfaces'],
+            [s.gateways, 'gateways'],
+            [s.services, 'services'],
+            [s.vpn, 'vpn'],
+            [s.carp, 'carp'],
+            [s.network, 'network'],
+            // devices come from the network poll only
+            [s.network, 'devices'],
+            [s.firewallRules, 'firewall.rules'],
+            [s.aliases, 'firewall.aliases'],
+            [s.firewallRules || s.aliases, 'firewall'],
+        ];
+        for (const [enabled, id] of off) {
+            if (!enabled && w.has(id)) {
+                await w.remove(id);
+            }
         }
-        if (!s.serviceControl) {
+        if (s.services && !s.serviceControl) {
             for (const key of w.childKeys('services')) {
                 for (const action of ['start', 'stop', 'restart']) {
                     if (w.has(`services.${key}.${action}`)) {
@@ -193,7 +212,7 @@ class Opnsense extends utils.Adapter {
             }
         }
         // Devices removed from the presence list. Disabled rows keep their objects (history, aliases).
-        if (!s.trackAllHosts) {
+        if (s.network && !s.trackAllHosts) {
             const configured = F.configuredMacs(s.watched);
             for (const key of w.childKeys('devices')) {
                 const obj = await this.getObjectAsync(`devices.${key}`);
@@ -636,6 +655,13 @@ class Opnsense extends utils.Adapter {
             await this.setState(rel, { val, ack: true });
             this.refresh('status');
             return true;
+        }
+        // switched-off features: objects kept for their history settings must not act on the firewall
+        if (
+            (rel.startsWith('firewall.rules.') && !this.settings?.firewallRules) ||
+            (rel.startsWith('carp.') && !this.settings?.carp)
+        ) {
+            return false;
         }
         if ((m = /^firewall\.rules\.([^.]+)\.enabled$/.exec(rel))) {
             const uuid = this.rules.get(m[1]) ?? (await this.getStateAsync(`firewall.rules.${m[1]}.uuid`))?.val;
