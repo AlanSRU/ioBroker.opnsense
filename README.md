@@ -6,7 +6,6 @@
 [![Downloads](https://img.shields.io/npm/dm/iobroker.opnsense.svg)](https://www.npmjs.com/package/iobroker.opnsense)
 ![Number of Installations](https://iobroker.live/badges/opnsense-installed.svg)
 
-[![NPM](https://nodei.co/npm/iobroker.opnsense.png?downloads=true)](https://nodei.co/npm/iobroker.opnsense/)
 
 **Tests:** ![Test and Release](https://github.com/AlanSRU/ioBroker.opnsense/workflows/Test%20and%20Release/badge.svg)
 
