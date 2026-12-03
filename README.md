@@ -232,6 +232,10 @@ the connection is back.
 - (Alan Paris) Initial release: system and update status, interfaces, gateways, services, DHCP/ARP host list and presence,
   OpenVPN, WireGuard, IPsec, CARP, firewall rules and aliases, Wake-on-LAN, optional reboot/shutdown
 
+### 0.0.1 (2026-12-03)
+
+- (Alan Paris) Bootstrap release for npm trusted publishing
+
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
 ## License

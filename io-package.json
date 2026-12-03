@@ -17,17 +17,17 @@
         "zh-cn": "首个版本：系统和更新状态、接口、网关、服务、DHCP/ARP 主机列表和在场检测、OpenVPN、WireGuard、IPsec、CARP、防火墙规则和别名、网络唤醒 (Wake-on-LAN)、可选的重启/关机"
       },
       "0.0.1": {
-        "en": "Initial release",
-        "de": "Erste Version",
-        "ru": "Первый выпуск",
-        "pt": "Versão inicial",
-        "nl": "Eerste versie",
-        "fr": "Version initiale",
-        "it": "Versione iniziale",
-        "es": "Versión inicial",
-        "pl": "Pierwsza wersja",
-        "uk": "Перший випуск",
-        "zh-cn": "初始版本"
+        "en": "Bootstrap release for npm trusted publishing",
+        "de": "Vorab-Version zur Einrichtung von npm Trusted Publishing",
+        "ru": "Подготовительный выпуск для настройки npm Trusted Publishing",
+        "pt": "Versão preliminar para configurar o npm Trusted Publishing",
+        "nl": "Voorbereidende versie om npm Trusted Publishing in te stellen",
+        "fr": "Version préliminaire pour configurer npm Trusted Publishing",
+        "it": "Versione preliminare per configurare npm Trusted Publishing",
+        "es": "Versión preliminar para configurar npm Trusted Publishing",
+        "pl": "Wersja wstępna do skonfigurowania npm Trusted Publishing",
+        "uk": "Підготовчий випуск для налаштування npm Trusted Publishing",
+        "zh-cn": "用于设置 npm 可信发布 (Trusted Publishing) 的引导版本"
       }
     },
     "titleLang": {
