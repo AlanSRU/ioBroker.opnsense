@@ -1,6 +1,6 @@
 {
   "name": "iobroker.opnsense",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Monitor and control OPNsense firewalls through their built-in API: system health, interfaces, gateways, services, DHCP and presence, VPN, CARP, firewall rules and aliases",
   "author": {
     "name": "Alan Paris",
