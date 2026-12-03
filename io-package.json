@@ -3,6 +3,19 @@
     "name": "opnsense",
     "version": "0.0.1",
     "news": {
+      "0.1.0": {
+        "en": "Initial release: system and update status, interfaces, gateways, services, DHCP/ARP host list and presence, OpenVPN, WireGuard, IPsec, CARP, firewall rules and aliases, Wake-on-LAN, optional reboot/shutdown",
+        "de": "Erste Version: System- und Update-Status, Schnittstellen, Gateways, Dienste, DHCP/ARP-Hostliste und Anwesenheit, OpenVPN, WireGuard, IPsec, CARP, Firewall-Regeln und Aliase, Wake-on-LAN, optional Neustart/Herunterfahren",
+        "ru": "Первый выпуск: состояние системы и обновлений, интерфейсы, шлюзы, службы, список хостов DHCP/ARP и присутствие, OpenVPN, WireGuard, IPsec, CARP, правила и псевдонимы брандмауэра, Wake-on-LAN, по желанию перезагрузка/выключение",
+        "pt": "Versão inicial: estado do sistema e das atualizações, interfaces, gateways, serviços, lista de hosts DHCP/ARP e presença, OpenVPN, WireGuard, IPsec, CARP, regras e aliases do firewall, Wake-on-LAN, reinício/desligamento opcional",
+        "nl": "Eerste versie: systeem- en updatestatus, interfaces, gateways, diensten, DHCP/ARP-hostlijst en aanwezigheid, OpenVPN, WireGuard, IPsec, CARP, firewallregels en aliassen, Wake-on-LAN, optioneel herstarten/uitschakelen",
+        "fr": "Version initiale : état du système et des mises à jour, interfaces, passerelles, services, liste des hôtes DHCP/ARP et présence, OpenVPN, WireGuard, IPsec, CARP, règles et alias du pare-feu, Wake-on-LAN, redémarrage/arrêt en option",
+        "it": "Versione iniziale: stato del sistema e degli aggiornamenti, interfacce, gateway, servizi, elenco host DHCP/ARP e presenza, OpenVPN, WireGuard, IPsec, CARP, regole e alias del firewall, Wake-on-LAN, riavvio/spegnimento opzionale",
+        "es": "Versión inicial: estado del sistema y de las actualizaciones, interfaces, puertas de enlace, servicios, lista de hosts DHCP/ARP y presencia, OpenVPN, WireGuard, IPsec, CARP, reglas y alias del firewall, Wake-on-LAN, reinicio/apagado opcional",
+        "pl": "Pierwsza wersja: stan systemu i aktualizacji, interfejsy, bramy, usługi, lista hostów DHCP/ARP i obecność, OpenVPN, WireGuard, IPsec, CARP, reguły i aliasy zapory, Wake-on-LAN, opcjonalny restart/wyłączenie",
+        "uk": "Перший випуск: стан системи та оновлень, інтерфейси, шлюзи, служби, список хостів DHCP/ARP і присутність, OpenVPN, WireGuard, IPsec, CARP, правила та псевдоніми брандмауера, Wake-on-LAN, за бажанням перезавантаження/вимкнення",
+        "zh-cn": "首个版本：系统和更新状态、接口、网关、服务、DHCP/ARP 主机列表和在场检测、OpenVPN、WireGuard、IPsec、CARP、防火墙规则和别名、网络唤醒 (Wake-on-LAN)、可选的重启/关机"
+      },
       "0.0.1": {
         "en": "Initial release",
         "de": "Erste Version",
