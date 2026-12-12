@@ -21,7 +21,7 @@ What it gives you:
   temperature, uptime
 - **Interfaces**: link state, addresses, MAC, media, line rate, byte/packet/error counters and live receive/send rates in bit/s
 - **Gateways**: online state, latency, standard deviation, packet loss
-- **Services**: running state of every service, with start, stop and restart buttons
+- **Services**: running state of every service, optionally with start, stop and restart buttons
 - **Network and presence**: DHCP leases (Dnsmasq and Kea) and the ARP table merged into a host list, DHCP pool usage;
   presence devices with a debounced `present` flag, last-seen time and a Wake-on-LAN button
 - **VPN**: OpenVPN servers (connected clients) and clients, WireGuard tunnels and peers, IPsec tunnels
@@ -123,7 +123,7 @@ or someone else already checked within the last day. Without a check, OPNsense d
   seen, the firewall pings its last address for a few seconds, at most three devices per network poll, taking turns when
   more are waiting. A device that is still
   there answers (at least the firewall's ARP request, even if it ignores pings) and stays present. Needs the "Diagnostics:
-  Ping" privilege and a grace period longer than the network poll interval. The ping jobs are named "ioBroker presence probe"
+  Ping" privilege and a grace period longer than the network poll interval. The ping jobs are named "ioBroker presence probe (opnsense.0)"
   and removed again right away.
 
 A device counts as seen when it has a live entry in the firewall's ARP table. FreeBSD keeps ARP entries for up to 20 minutes,
@@ -158,15 +158,15 @@ when history or another custom setting is configured on one of them: those stay,
 | `info.connection` | Firewall reachable and API answering. Turns false after two failed calls in a row. |
 | `system.*` | `version`, `versionName`, `updateAvailable`, `latestVersion`, `updateStatus`, `updateNeedsReboot`, `lastUpdateCheck`, `hostname`, `osVersion`, `cpuModel`, `cpuUsage`, `load1/5/15`, `memoryUsage`, `memoryTotal`, `swapUsage`, `diskUsage`, `mbufInUse`, `temperature` (only if the box has a sensor), `uptime` (s), `uptimeText` |
 | `interfaces.<id>.*` | `up`, `status`, `enabled`, `description`, `device`, `ipv4`, `subnetv4`, `ipv6`, `subnetv6`, `mac`, `mtu`, `media`, `lineRate`, `gateway`, `rxBytes`, `txBytes`, `rxRate`, `txRate` (bit/s), packets, errors, `collisions` |
-| `gateways.<name>.*` | `online`, `status`, `statusText`, `latency` (ms), `latencyStdDev`, `packetLoss` (%), `address`, `monitorIp` |
+| `gateways.<name>.*` | `online` (and its inverse `unreachable`), `status`, `statusText`, `latency` (ms), `latencyStdDev`, `packetLoss` (%), `address`, `monitorIp` |
 | `services.<id>.*` | `running`, `description`, buttons `start`, `stop`, `restart`. Services with several instances get the instance in their id, for example `dpinger_WAN_DHCP`. |
 | `network.*` | `leaseCount`, `arpCount`, `onlineCount`, `hosts` (JSON) |
 | `network.dhcp.<interface>.*` | `size`, `used`, `free`, `utilization` (%) of the DHCP pools |
-| `devices.<mac>.*` | `present`, `lastSeen`, `ip`, `hostname`, `mac`, `interface`, `leaseEnds`, button `wake` |
+| `devices.<mac>.*` | `present` (and its inverse `unreachable`), `lastSeen`, `ip`, `hostname`, `mac`, `interface`, `leaseEnds`, button `wake` |
 | `vpn.openvpn.servers.server<id>.*` | `description`, `running`, `clientCount`, `clients` (JSON) |
-| `vpn.openvpn.clients.client<id>.*` | `connected`, `state`, `connectedSince`, `virtualAddress`, `remoteHost`, byte counters |
-| `vpn.wireguard.<tunnel>.*` | `up`, `device`, `listenPort`, `peerCount`, `connectedPeers`, and `peers.<key>.connected` / `latestHandshake` / `endpoint` / `allowedIps` / byte counters |
-| `vpn.ipsec.<name>.*` | `connected`, `description`, `localAddress`, `remoteAddress`, `version`, `installedFor` (s), byte counters |
+| `vpn.openvpn.clients.client<id>.*` | `connected` (and its inverse `unreachable`), `state`, `connectedSince`, `virtualAddress`, `remoteHost`, byte counters |
+| `vpn.wireguard.<tunnel>.*` | `up`, `device`, `listenPort`, `peerCount`, `connectedPeers`, and `peers.<key>.connected` / `unreachable` / `latestHandshake` / `endpoint` / `allowedIps` / byte counters |
+| `vpn.ipsec.<name>.*` | `connected` (and its inverse `unreachable`), `description`, `localAddress`, `remoteAddress`, `version`, `installedFor` (s), byte counters |
 | `carp.*` | switches `enabled` and `maintenanceMode`, `demotion`; `vips.<if>_vhid<n>.master` / `status` / `address` (only on firewalls with CARP) |
 | `firewall.rules.<uuid>.*` | `enabled` (a switch when switching is allowed), `description`, `interface`, `action`, `direction`, `uuid`. Only rules you created (Firewall > Rules); automatic and legacy rules are left out. |
 | `firewall.aliases.<name>.*` | `entries` (JSON), `entryCount`, `resolvedCount`, `type`, `enabled`, `description`. Only aliases you created. |
@@ -250,6 +250,8 @@ the connection is back.
 - (Alan Paris) Commands go ahead of waiting status queries, and at most 20 may wait
 - (Alan Paris) A rule change is read back after applying; a rule that did not change is reported and its switch reset
 - (Alan Paris) CodeQL code scanning
+- (Alan Paris) New `unreachable` states (role `indicator.maintenance.unreach`) next to `present`, `online` and
+  `connected`, as the type detector expects
 
 ### 0.1.0 (2026-12-03)
 

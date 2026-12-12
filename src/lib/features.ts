@@ -49,6 +49,15 @@ export const button = (name: string): StateSpec => ({
     read: false,
     write: true,
 });
+/** `<p>.unreachable` (role indicator.maintenance.unreach, inverted) next to a reachable flag, for the type detector. */
+function unreachable(w: ObjectWriter, p: string, reachable: boolean | undefined): Promise<void> {
+    return w.state(
+        `${p}.unreachable`,
+        indicator('Not reachable', 'indicator.maintenance.unreach'),
+        reachable === undefined ? undefined : !reachable,
+    );
+}
+
 export const toggle = (name: string, role = 'switch'): StateSpec => ({ name, type: 'boolean', role, write: true });
 
 /**
@@ -291,11 +300,9 @@ export async function pollGateways(ctx: FeatureContext): Promise<void> {
         await w.channel(p, toStr(g.name) || key);
         await w.state(`${p}.status`, text('Monitoring state'), status);
         await w.state(`${p}.statusText`, text('Status'), toStr(g.status_translated));
-        await w.state(
-            `${p}.online`,
-            indicator('Online', 'indicator.reachable'),
-            status === undefined ? undefined : !GATEWAY_DOWN.has(status),
-        );
+        const online = status === undefined ? undefined : !GATEWAY_DOWN.has(status);
+        await w.state(`${p}.online`, indicator('Online', 'indicator.reachable'), online);
+        await unreachable(w, p, online);
         await w.state(`${p}.address`, text('Gateway address'), toStr(g.address) !== '~' ? toStr(g.address) : undefined);
         await w.state(`${p}.monitorIp`, text('Monitor IP'), toStr(g.monitor) !== '~' ? toStr(g.monitor) : undefined);
         await w.state(`${p}.latency`, num('Latency', 'ms'), measured ? leadingNumber(g.delay) : undefined);
@@ -664,6 +671,7 @@ export async function pollNetwork(
             ? opts.tracker.update(mac, !!s?.online, ctx.now)
             : { present: undefined, lastSeen: undefined };
         await w.state(`${p}.present`, indicator('Present', 'indicator.reachable'), present);
+        await unreachable(w, p, present);
         await w.state(`${p}.lastSeen`, { name: 'Last seen', type: 'number', role: 'date' }, lastSeen);
         await w.state(`${p}.mac`, { name: 'MAC address', type: 'string', role: 'info.mac' }, mac);
         await w.state(`${p}.ip`, { name: 'IP address', type: 'string', role: 'info.ip' }, s?.ip);
@@ -785,6 +793,7 @@ async function writeOpenVpn(ctx: FeatureContext, rows: T.OpenVpnSession[]): Prom
         await w.state(`${p}.description`, text('Description'), toStr(c.description));
         await w.state(`${p}.state`, text('State'), status ?? 'stopped');
         await w.state(`${p}.connected`, indicator('Connected', 'indicator.reachable'), status === 'connected');
+        await unreachable(w, p, status === 'connected');
         await w.state(`${p}.connectedSince`, text('Connected since'), toStr(c.connected_since));
         await w.state(`${p}.virtualAddress`, text('Tunnel address'), toStr(c.virtual_address) || undefined);
         await w.state(`${p}.remoteHost`, text('Remote host'), toStr(c.real_address) || undefined);
@@ -830,11 +839,9 @@ async function writeWireGuard(ctx: FeatureContext, rows: T.WireGuardRow[]): Prom
             await w.state(`${pp}.endpoint`, text('Endpoint'), toStr(peer.endpoint) || undefined);
             await w.state(`${pp}.allowedIps`, text('Allowed IPs'), toStr(peer['allowed-ips']));
             // OPNsense calls a peer online while its last handshake is recent
-            await w.state(
-                `${pp}.connected`,
-                indicator('Connected (recent handshake)', 'indicator.reachable'),
-                peer['peer-status'] === undefined ? undefined : peer['peer-status'] === 'online',
-            );
+            const online = peer['peer-status'] === undefined ? undefined : peer['peer-status'] === 'online';
+            await w.state(`${pp}.connected`, indicator('Connected (recent handshake)', 'indicator.reachable'), online);
+            await unreachable(w, pp, online);
             await w.state(
                 `${pp}.latestHandshake`,
                 { name: 'Latest handshake', type: 'number', role: 'date' },
@@ -859,6 +866,7 @@ async function writeIpsec(ctx: FeatureContext, rows: T.IpsecPhase1[]): Promise<v
         await w.channel(p, toStr(t.phase1desc) || toStr(t.name) || key);
         await w.state(`${p}.description`, text('Description'), toStr(t.phase1desc) ?? undefined);
         await w.state(`${p}.connected`, indicator('Connected', 'indicator.reachable'), toBool(t.connected));
+        await unreachable(w, p, toBool(t.connected));
         await w.state(`${p}.localAddress`, text('Local address'), toStr(t['local-addrs']));
         await w.state(`${p}.remoteAddress`, text('Remote gateway'), toStr(t['remote-addrs']));
         await w.state(`${p}.version`, text('IKE version'), toStr(t.version));

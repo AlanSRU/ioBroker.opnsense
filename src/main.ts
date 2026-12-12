@@ -370,9 +370,12 @@ class Opnsense extends utils.Adapter {
         // Re-arm at the end, so a slow firewall can never cause overlapping runs.
         const delay = tier.again ? 0 : this.nextDelay(tier.name);
         tier.again = false;
-        tier.timer = this.setTimeout(
-            () => this.runTier(tier).catch(e => this.log.error(`Poll ${tier.name} failed: ${errorMessage(e)}`)),
-            delay,
+        // outside any command context, so a poll a command triggered does not inherit its urgent lane
+        tier.timer = this.inCommand.exit(() =>
+            this.setTimeout(
+                () => this.runTier(tier).catch(e => this.log.error(`Poll ${tier.name} failed: ${errorMessage(e)}`)),
+                delay,
+            ),
         );
     }
 
@@ -389,9 +392,11 @@ class Opnsense extends utils.Adapter {
         if (tier.timer) {
             this.clearTimeout(tier.timer);
         }
-        tier.timer = this.setTimeout(
-            () => this.runTier(tier).catch(e => this.log.error(`Poll ${tier.name} failed: ${errorMessage(e)}`)),
-            1000,
+        tier.timer = this.inCommand.exit(() =>
+            this.setTimeout(
+                () => this.runTier(tier).catch(e => this.log.error(`Poll ${tier.name} failed: ${errorMessage(e)}`)),
+                1000,
+            ),
         );
     }
 
@@ -810,7 +815,8 @@ class Opnsense extends utils.Adapter {
     private async cleanProbeJobs(): Promise<void> {
         const jobs = await this.call(c => c.get<SearchResult<PingJob>>('/api/diagnostics/ping/search_jobs'));
         for (const j of jobs?.rows ?? []) {
-            if (j.description === this.probeTag && j.id) {
+            // PROBE_TAG alone: a job 0.1.0 left behind, before jobs carried the instance
+            if ((j.description === this.probeTag || j.description === PROBE_TAG) && j.id) {
                 await this.call(c => c.post(`/api/diagnostics/ping/remove/${encodeURIComponent(j.id!)}`));
             }
         }
@@ -949,7 +955,8 @@ class Opnsense extends utils.Adapter {
                     if (!mac) {
                         return reply({ error: 'mac is missing or invalid' });
                     }
-                    await this.wakeOnLan(mac, typeof msg.interface === 'string' ? msg.interface : undefined);
+                    const iface = typeof msg.interface === 'string' ? msg.interface : undefined;
+                    await this.exclusive(() => this.wakeOnLan(mac, iface));
                     return reply({ result: 'ok' });
                 }
                 case 'serviceAction': {

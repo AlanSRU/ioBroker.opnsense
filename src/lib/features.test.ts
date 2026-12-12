@@ -17,6 +17,7 @@ const ROLES: Record<string, { types: string[]; read?: boolean; write?: boolean }
     'indicator.reachable': { types: ['boolean'], read: true, write: false },
     'indicator.working': { types: ['boolean'], read: true, write: false },
     'indicator.maintenance': { types: ['boolean'], read: true, write: false },
+    'indicator.maintenance.unreach': { types: ['boolean'], read: true, write: false },
     value: { types: ['number'], read: true, write: false },
     'value.temperature': { types: ['number'], read: true, write: false },
     button: { types: ['boolean'], read: false, write: true },
@@ -542,6 +543,7 @@ describe('features', () => {
                 expect(probed).to.deep.equal(['10.41.0.182']);
                 expect(fa.states.get('devices.aa_bb_cc_00_00_01.present')).to.equal(true);
                 expect(fa.states.get('devices.aa_bb_cc_00_00_01.lastSeen')).to.equal(60_000);
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.unreachable')).to.equal(false);
             });
 
             it('reports the device away once the grace period ends without an answer', async () => {
@@ -562,6 +564,7 @@ describe('features', () => {
                     }),
                 );
                 expect(fa.states.get('devices.aa_bb_cc_00_00_01.present')).to.equal(false);
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.unreachable')).to.equal(true);
                 expect(calls, 'no probe once the device is away').to.equal(0);
             });
 
