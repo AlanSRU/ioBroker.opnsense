@@ -94,6 +94,11 @@ export class PresenceTracker {
         }
     }
 
+    /** Every device seen so far (or restored from a previous run). */
+    public known(): string[] {
+        return [...this.lastSeen.keys()];
+    }
+
     /** Last known address of a device. */
     public ipOf(mac: string): string | undefined {
         return this.lastIp.get(mac);

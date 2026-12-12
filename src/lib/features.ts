@@ -575,7 +575,12 @@ export async function pollNetwork(
             }
             sightings = collectSightings(leases, arp ?? [], deviceIds);
             for (const mac of replied) {
-                const s = sightings.get(mac) ?? { mac, online: false, ip: candidates.find(c => c.mac === mac)?.ip };
+                const ip = candidates.find(c => c.mac === mac)?.ip;
+                // the address may have passed to another device: then the answer came from that one
+                if ([...sightings.values()].some(o => o.mac !== mac && o.online && o.ip === ip)) {
+                    continue;
+                }
+                const s = sightings.get(mac) ?? { mac, online: false, ip };
                 s.online = true;
                 sightings.set(mac, s);
             }
@@ -633,6 +638,12 @@ export async function pollNetwork(
                 devices.set(s.mac, { name: s.hostname || s.mac, interface: '', keepUserName: true });
             }
         }
+        // hosts gone from both DHCP and ARP: keep updating them, so they turn absent after the grace period
+        for (const mac of opts.tracker.known()) {
+            if (!devices.has(mac) && !opts.watched.some(d => d.mac === mac)) {
+                devices.set(mac, { name: mac, interface: '', keepUserName: true });
+            }
+        }
     }
     if (devices.size) {
         await w.folder('devices', 'Devices');
@@ -645,7 +656,10 @@ export async function pollNetwork(
         }
         const p = `devices.${macId(mac)}`;
         await w.device(p, d.name, { mac }, d.keepUserName);
-        const { present, lastSeen } = opts.tracker.update(mac, !!s?.online, ctx.now);
+        // without an ARP table (the query failed) nobody can be confirmed away: leave presence as it was
+        const { present, lastSeen } = arp
+            ? opts.tracker.update(mac, !!s?.online, ctx.now)
+            : { present: undefined, lastSeen: undefined };
         await w.state(`${p}.present`, indicator('Present', 'indicator.reachable'), present);
         await w.state(`${p}.lastSeen`, { name: 'Last seen', type: 'number', role: 'date' }, lastSeen);
         await w.state(`${p}.mac`, { name: 'MAC address', type: 'string', role: 'info.mac' }, mac);

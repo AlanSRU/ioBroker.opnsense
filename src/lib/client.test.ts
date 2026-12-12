@@ -5,6 +5,7 @@ import {
     checkWriteResult,
     type ClientOptions,
     fetchFingerprint,
+    MAX_RESPONSE_BYTES,
     normalizeFingerprint,
     OpnSenseClient,
     parseResponse,
@@ -63,6 +64,13 @@ describe('OpnSenseClient', () => {
         expect(mock.requests[0].headers.authorization).to.equal(
             `Basic ${Buffer.from(`${API_KEY}:${API_SECRET}`).toString('base64')}`,
         );
+    });
+
+    it('cuts off a reply larger than the limit instead of holding it in memory', async () => {
+        mock.handlers[`GET ${TIME}`] = () => ({ status: 200, body: 'x'.repeat(MAX_RESPONSE_BYTES + 1), raw: true });
+        const err = await failure(make().get(TIME));
+        expect(err.kind).to.equal('server');
+        expect(err.message).to.match(/larger than/);
     });
 
     it('sends no Content-Type on a GET (OPNsense would answer 400)', async () => {

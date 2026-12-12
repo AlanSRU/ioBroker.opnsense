@@ -565,6 +565,42 @@ describe('features', () => {
                 expect(calls, 'no probe once the device is away').to.equal(0);
             });
 
+            it('reports an auto-tracked host away once it is gone from DHCP and ARP', async () => {
+                const fa = new FakeAdapter();
+                const tracker = new PresenceTracker(120_000);
+                const all = { watched: [], trackAll: true, tracker };
+                await F.pollNetwork(ctxFor(fa, fixtureData(), 0), all);
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.present')).to.equal(true);
+                await F.pollNetwork(ctxFor(fa, quiet(), 200_000), all);
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.present')).to.equal(false);
+            });
+
+            it('does not report a device away when the ARP query failed', async () => {
+                const fa = new FakeAdapter();
+                const tracker = new PresenceTracker(120_000);
+                await F.pollNetwork(ctxFor(fa, fixtureData(), 0), opts(tracker));
+                const noArp = fixtureData();
+                delete noArp['/api/diagnostics/interface/search_arp'];
+                await F.pollNetwork(ctxFor(fa, noArp, 200_000), opts(tracker));
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.present')).to.equal(true);
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.lastSeen')).to.equal(0);
+            });
+
+            it('ignores a ping answer from an address that now belongs to another device', async () => {
+                const fa = new FakeAdapter();
+                const tracker = new PresenceTracker(120_000);
+                await F.pollNetwork(ctxFor(fa, fixtureData(), 0), opts(tracker));
+                const taken = quiet();
+                taken['/api/diagnostics/interface/search_arp'].rows = [
+                    { mac: '02:00:00:00:00:99', ip: '10.41.0.182', intf: 'vtnet0', expired: false, permanent: false },
+                ];
+                await F.pollNetwork(
+                    ctxFor(fa, taken, 200_000),
+                    opts(tracker, () => Promise.resolve(true)),
+                );
+                expect(fa.states.get('devices.aa_bb_cc_00_00_01.present')).to.equal(false);
+            });
+
             it('does not probe devices that are seen, and probes at most a few per poll', async () => {
                 const tracker = new PresenceTracker(120_000);
                 const many = F.parseWatched(

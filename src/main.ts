@@ -49,6 +49,8 @@ class Opnsense extends utils.Adapter {
 
     /** Serialises all API calls, so a small firewall is never flooded. */
     private queue: Promise<unknown> = Promise.resolve();
+    /** Commands run one at a time, so multi-step ones (read then toggle, change then apply) cannot interleave. */
+    private commands: Promise<unknown> = Promise.resolve();
 
     private isConnected = false;
     private failures = 0;
@@ -622,7 +624,7 @@ class Opnsense extends utils.Adapter {
         }
         const rel = id.slice(this.namespace.length + 1);
         try {
-            const handled = await this.command(rel, state.val);
+            const handled = await this.exclusive(() => this.command(rel, state.val));
             if (!handled) {
                 this.log.debug(`No handler for ${rel}`);
             }
@@ -634,6 +636,13 @@ class Opnsense extends utils.Adapter {
             }
             this.refresh('status');
         }
+    }
+
+    /** Runs a command after any command still running has finished. */
+    private exclusive<R>(fn: () => Promise<R>): Promise<R> {
+        const p = this.commands.then(fn, fn);
+        this.commands = p.catch(() => undefined);
+        return p;
     }
 
     /** Executes a command written to a state. Returns false when the id is not a command. */
@@ -663,28 +672,35 @@ class Opnsense extends utils.Adapter {
         ) {
             return false;
         }
+        // switches act on true/false only: !!"false" would do the opposite of what a script meant
+        if (
+            /^(firewall\.rules\.[^.]+\.enabled|carp\.enabled|carp\.maintenanceMode)$/.test(rel) &&
+            typeof val !== 'boolean'
+        ) {
+            throw new Error(`${rel} needs true or false, not ${JSON.stringify(val)}`);
+        }
         if ((m = /^firewall\.rules\.([^.]+)\.enabled$/.exec(rel))) {
             const uuid = this.rules.get(m[1]) ?? (await this.getStateAsync(`firewall.rules.${m[1]}.uuid`))?.val;
             if (typeof uuid !== 'string' || !uuid) {
                 throw new Error('rule not known (yet); wait for the next poll');
             }
-            await this.setRuleEnabled(uuid, !!val);
-            await this.setState(rel, { val: !!val, ack: true });
+            await this.setRuleEnabled(uuid, val as boolean);
+            await this.setState(rel, { val, ack: true });
             return true;
         }
         if (rel === 'carp.enabled') {
             await this.call(c => c.post(`/api/diagnostics/interface/carp_status/${val ? 'enable' : 'disable'}`));
-            await this.setState(rel, { val: !!val, ack: true });
+            await this.setState(rel, { val, ack: true });
             this.refresh('status');
             return true;
         }
         if (rel === 'carp.maintenanceMode') {
             // the API only toggles maintenance mode, so act only when the firewall is not already there
             const st = await this.call(c => c.get<VipStatus>('/api/diagnostics/interface/get_vip_status'));
-            if (!!st?.carp?.maintenancemode !== !!val) {
+            if (!!st?.carp?.maintenancemode !== val) {
                 await this.call(c => c.post('/api/diagnostics/interface/carp_status/maintenance'));
             }
-            await this.setState(rel, { val: !!val, ack: true });
+            await this.setState(rel, { val, ack: true });
             this.refresh('status');
             return true;
         }
@@ -731,7 +747,7 @@ class Opnsense extends utils.Adapter {
 
     /** Switches a rule by its UUID and applies the rule set. */
     private async setRuleEnabled(uuid: string, enabled: boolean): Promise<void> {
-        if (!/^[0-9a-fA-F-]{32,36}$/.test(uuid)) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) {
             throw new Error(`invalid rule UUID ${uuid}`);
         }
         this.log.info(`Firewall rule ${uuid}: ${enabled ? 'enable' : 'disable'}`);
@@ -747,11 +763,16 @@ class Opnsense extends utils.Adapter {
         this.refresh('config');
     }
 
+    /** Marks this instance's ping jobs, so instances sharing a firewall leave each other's jobs alone. */
+    private get probeTag(): string {
+        return `${PROBE_TAG} (${this.namespace})`;
+    }
+
     /** Removes ping jobs an interrupted earlier run left running on the firewall. */
     private async cleanProbeJobs(): Promise<void> {
         const jobs = await this.call(c => c.get<SearchResult<PingJob>>('/api/diagnostics/ping/search_jobs'));
         for (const j of jobs?.rows ?? []) {
-            if (j.description === PROBE_TAG && j.id) {
+            if (j.description === this.probeTag && j.id) {
                 await this.call(c => c.post(`/api/diagnostics/ping/remove/${encodeURIComponent(j.id!)}`));
             }
         }
@@ -767,7 +788,7 @@ class Opnsense extends utils.Adapter {
             }
             const job = await this.call(c =>
                 c.post<{ uuid?: string }>('/api/diagnostics/ping/set', {
-                    ping: { settings: { hostname: ip, fam: 'ip', description: PROBE_TAG } },
+                    ping: { settings: { hostname: ip, fam: 'ip', description: this.probeTag } },
                 }),
             );
             id = job?.uuid;
@@ -861,6 +882,13 @@ class Opnsense extends utils.Adapter {
         };
         const msg = (obj.message && typeof obj.message === 'object' ? obj.message : {}) as Record<string, unknown>;
         try {
+            // the settings-page buttons: only the admin may test a target with the saved credentials or probe a host
+            if (
+                (obj.command === 'testConnection' || obj.command === 'readFingerprint') &&
+                !String(obj.from).startsWith('system.adapter.admin.')
+            ) {
+                return reply({ error: `${obj.command} is only available from the instance settings` });
+            }
             switch (obj.command) {
                 case 'testConnection':
                     return reply({ result: await this.testConnection(msg) });
@@ -894,7 +922,9 @@ class Opnsense extends utils.Adapter {
                     if (!this.settings?.serviceControl) {
                         return reply({ error: 'Service control is disabled in the instance settings' });
                     }
-                    await this.serviceAction(typeof msg.service === 'string' ? msg.service : '', action);
+                    await this.exclusive(() =>
+                        this.serviceAction(typeof msg.service === 'string' ? msg.service : '', action),
+                    );
                     this.refresh('status');
                     return reply({ result: 'ok' });
                 }
@@ -902,7 +932,11 @@ class Opnsense extends utils.Adapter {
                     if (typeof msg.uuid !== 'string' || typeof msg.enabled !== 'boolean') {
                         return reply({ error: 'uuid (string) and enabled (boolean) are required' });
                     }
-                    await this.setRuleEnabled(msg.uuid, msg.enabled);
+                    if (!this.settings?.firewallRules) {
+                        return reply({ error: 'Firewall rules are disabled in the instance settings' });
+                    }
+                    const { uuid, enabled } = msg;
+                    await this.exclusive(() => this.setRuleEnabled(uuid, enabled));
                     return reply({ result: 'ok' });
                 }
                 case 'aliasAddEntry':
@@ -910,10 +944,12 @@ class Opnsense extends utils.Adapter {
                     if (typeof msg.alias !== 'string' || typeof msg.entry !== 'string' || !msg.entry.trim()) {
                         return reply({ error: 'alias and entry are required' });
                     }
-                    const entries = await this.changeAlias(
-                        msg.alias,
-                        msg.entry.trim(),
-                        obj.command === 'aliasAddEntry',
+                    if (!this.settings?.aliases) {
+                        return reply({ error: 'Firewall aliases are disabled in the instance settings' });
+                    }
+                    const { alias, entry } = msg;
+                    const entries = await this.exclusive(() =>
+                        this.changeAlias(alias, entry.trim(), obj.command === 'aliasAddEntry'),
                     );
                     return reply({ result: { name: msg.alias, entries } });
                 }
@@ -927,9 +963,12 @@ class Opnsense extends utils.Adapter {
         }
     }
 
-    /** "Test connection" in the instance settings: uses the values in the form, not the saved ones. */
+    /**
+     * "Test connection" in the instance settings: uses the values in the form, not the saved ones.
+     * The saved key and secret are never filled in, so they cannot be sent to a host given in the message.
+     */
     private async testConnection(form: Record<string, unknown>): Promise<string> {
-        const merged = { ...this.config, ...form } as Record<string, unknown>;
+        const merged = { ...this.config, apiKey: '', apiSecret: '', ...form } as Record<string, unknown>;
         const { settings, errors } = parseSettings(merged);
         if (!settings) {
             throw new Error(errors.join(' '));

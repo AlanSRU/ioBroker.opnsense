@@ -123,6 +123,9 @@ class PinnedAgent extends https.Agent {
     }
 }
 
+/** Largest reply the client reads; a bigger one is cut off rather than held in memory. */
+export const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+
 /** Minimal client for the OPNsense API (https://docs.opnsense.org/development/api.html). */
 export class OpnSenseClient {
     private readonly agent: http.Agent;
@@ -194,7 +197,17 @@ export class OpnSenseClient {
                 },
                 res => {
                     const chunks: Buffer[] = [];
-                    res.on('data', (c: Buffer) => chunks.push(c));
+                    let size = 0;
+                    res.on('data', (c: Buffer) => {
+                        size += c.length;
+                        if (size > MAX_RESPONSE_BYTES) {
+                            res.destroy(
+                                new ApiError('server', `Reply larger than ${MAX_RESPONSE_BYTES / 1048576} MiB`),
+                            );
+                            return;
+                        }
+                        chunks.push(c);
+                    });
                     res.on('error', err => reject(classifyNetworkError(err)));
                     res.on('end', () => {
                         try {

@@ -192,7 +192,8 @@ sendTo('opnsense.0', 'aliasRemoveEntry', { alias: 'blocked_hosts', entry: '10.0.
 sendTo('opnsense.0', 'getHosts', {}, res => log(JSON.stringify(res.result)));
 ```
 
-The script commands work even when rules and aliases are not shown as objects.
+`setRuleEnabled` needs **Firewall rules** turned on in the instance settings, the alias commands need **Firewall
+aliases**, and `serviceAction` needs service control; otherwise they answer with an error.
 
 ## Known limitations
 
@@ -227,6 +228,17 @@ the connection is back.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Alan Paris) **Breaking:** the script commands `setRuleEnabled` and `aliasAddEntry` / `aliasRemoveEntry` now need
+  "Firewall rules" or "Firewall aliases" turned on in the instance settings
+- (Alan Paris) "Test connection" and "Read certificate fingerprint" answer only the admin, and the test never sends the
+  saved API key and secret to another host
+- (Alan Paris) Rule and CARP switches accept only true or false; commands run one at a time
+- (Alan Paris) Presence: a failed ARP query no longer reports devices away, a ping answer from an address now used by
+  another device is ignored, and auto-tracked hosts that disappear turn absent
+- (Alan Paris) Replies over 32 MiB are refused; ping jobs are labelled per instance
+
 ### 0.1.0 (2026-12-03)
 
 - (Alan Paris) Initial release: system and update status, interfaces, gateways, services, DHCP/ARP host list and presence,

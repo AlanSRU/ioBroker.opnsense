@@ -181,6 +181,7 @@ tests.integration(path.join(__dirname, '..'), {
             const mock = new MockOpnSense();
             let harness;
             const exists = async id => !!(await harness.objects.getObjectAsync(`opnsense.0.${id}`));
+            const send = (command, message) => new Promise(resolve => harness.sendTo('opnsense.0', command, message, resolve));
             const make = (id, type, common = {}) =>
                 harness.objects.setObjectAsync(`opnsense.0.${id}`, {
                     type,
@@ -244,6 +245,16 @@ tests.integration(path.join(__dirname, '..'), {
                 await harness.states.setStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.enabled`, { val: true, ack: false });
                 await new Promise(r => setTimeout(r, 1500));
                 expect(mock.calls('POST', `/api/firewall/filter/toggle_rule/${RULE}/1`)).to.have.length(0);
+            });
+
+            it('refuses rule and alias commands from scripts', async function () {
+                this.timeout(10000);
+                const rule = await send('setRuleEnabled', { uuid: RULE, enabled: true });
+                expect(rule.error).to.match(/Firewall rules are disabled/);
+                const alias = await send('aliasAddEntry', { alias: 'iob_blocked', entry: '10.41.0.52' });
+                expect(alias.error).to.match(/Firewall aliases are disabled/);
+                expect(mock.calls('POST', `/api/firewall/filter/toggle_rule/${RULE}/1`)).to.have.length(0);
+                expect(mock.calls('POST', '/api/firewall/alias_util/add/iob_blocked')).to.have.length(0);
             });
         });
     },
