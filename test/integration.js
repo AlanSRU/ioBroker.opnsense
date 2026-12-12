@@ -113,6 +113,24 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(st.val).to.equal(true);
             });
 
+            it('puts the switch back when the rule did not change on the firewall', async function () {
+                this.timeout(20000);
+                const toggle = `POST /api/firewall/filter/toggle_rule/${RULE}/0`;
+                // answers success but leaves the rule as it was
+                mock.handlers[toggle] = () => ({ status: 200, body: { result: 'Disabled', changed: true } });
+                try {
+                    await harness.states.setStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.enabled`, { val: false, ack: false });
+                    await waitFor(() => mock.calls('GET', `/api/firewall/filter/get_rule/${RULE}`)[0]);
+                    const st = await waitFor(async () => {
+                        const s = await harness.states.getStateAsync(`opnsense.0.firewall.rules.${RULE_KEY}.enabled`);
+                        return s && s.ack ? s : undefined;
+                    });
+                    expect(st.val).to.equal(true);
+                } finally {
+                    delete mock.handlers[toggle];
+                }
+            });
+
             it('sets CARP maintenance mode only when it differs (the API toggles)', async function () {
                 this.timeout(20000);
                 await harness.states.setStateAsync('opnsense.0.carp.maintenanceMode', { val: true, ack: false });

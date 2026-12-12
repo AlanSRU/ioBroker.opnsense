@@ -98,6 +98,7 @@ The adapter polls in four groups, each with its own interval:
 | Versions, rules, aliases | 300 s | 60–86400 s |
 
 All API calls run one after another, and each group waits for its previous run to finish, so a slow firewall is never flooded.
+Commands (switches, buttons, script commands) go ahead of waiting status queries; more than 20 waiting commands are refused.
 Each feature can be switched off; its objects are then deleted when the adapter starts, except where a state has history or
 other custom settings (the log says which). Switching off **Read DHCP leases and ARP table** also deletes the presence devices, with
 the names you gave them. Firewall rules and aliases are off by default; with **Only rules whose description contains**
@@ -246,6 +247,9 @@ the connection is back.
 - (Alan Paris) Presence probes take turns when more devices wait than one poll can probe
 - (Alan Paris) A failed startup is logged and retried after a minute instead of leaving the adapter half started
 - (Alan Paris) Replies over 32 MiB are refused; ping jobs are labelled per instance
+- (Alan Paris) Commands go ahead of waiting status queries, and at most 20 may wait
+- (Alan Paris) A rule change is read back after applying; a rule that did not change is reported and its switch reset
+- (Alan Paris) CodeQL code scanning
 
 ### 0.1.0 (2026-12-03)
 

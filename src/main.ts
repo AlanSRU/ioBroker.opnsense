@@ -1,6 +1,7 @@
 /*
  * ioBroker adapter for OPNsense firewalls, using the built-in OPNsense API.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import * as utils from '@iobroker/adapter-core';
 import { ApiError, type ClientOptions, fetchFingerprint, OpnSenseClient, type Query } from './lib/client';
 import { cleanHost, parseSettings, type Settings } from './lib/config';
@@ -8,7 +9,7 @@ import * as F from './lib/features';
 import { ObjectWriter } from './lib/objects';
 import { PresenceTracker } from './lib/presence';
 import type { AliasEntries, FirmwareStatus, PingJob, SearchResult, VipStatus } from './lib/types';
-import { errorMessage, normalizeMac, RateTracker, toNumber } from './lib/util';
+import { errorMessage, normalizeMac, RateTracker, TaskQueue, toNumber } from './lib/util';
 
 /** An endpoint that answered "not available" is retried after this long (a plugin may get installed meanwhile). */
 const UNAVAILABLE_RETRY_MS = 30 * 60_000;
@@ -24,6 +25,8 @@ const UPDATE_CHECK_MS = 24 * 3600_000;
 const PROBE_WAIT_MS = 3000;
 /** Wait before restarting after a failed startup. */
 const STARTUP_RETRY_MS = 60_000;
+/** Commands waiting beyond this are refused, so a runaway script cannot pile up firewall changes. */
+const MAX_WAITING_COMMANDS = 20;
 /** Description of the adapter's ping jobs, so leftovers from an interrupted run can be found and removed. */
 const PROBE_TAG = 'ioBroker presence probe';
 /** Answers meaning "this endpoint is not usable here", not "the firewall is down". */
@@ -50,9 +53,12 @@ class Opnsense extends utils.Adapter {
     private unloaded = false;
 
     /** Serialises all API calls, so a small firewall is never flooded. */
-    private queue: Promise<unknown> = Promise.resolve();
+    private readonly queue = new TaskQueue();
     /** Commands run one at a time, so multi-step ones (read then toggle, change then apply) cannot interleave. */
     private commands: Promise<unknown> = Promise.resolve();
+    private waitingCommands = 0;
+    /** Set while a command runs: its API calls go before queued polls. */
+    private readonly inCommand = new AsyncLocalStorage<boolean>();
 
     private isConnected = false;
     private failures = 0;
@@ -407,9 +413,7 @@ class Opnsense extends utils.Adapter {
             }
             return fn(this.client);
         };
-        const p = this.queue.then(run, run);
-        this.queue = p.catch(() => undefined);
-        return p;
+        return this.queue.run(run, this.inCommand.getStore() === true);
     }
 
     /**
@@ -652,7 +656,15 @@ class Opnsense extends utils.Adapter {
 
     /** Runs a command after any command still running has finished. */
     private exclusive<R>(fn: () => Promise<R>): Promise<R> {
-        const p = this.commands.then(fn, fn);
+        if (this.waitingCommands >= MAX_WAITING_COMMANDS) {
+            return Promise.reject(new Error(`too many commands waiting (${MAX_WAITING_COMMANDS}); try again later`));
+        }
+        this.waitingCommands++;
+        const run = (): Promise<R> => {
+            this.waitingCommands--;
+            return this.inCommand.run(true, fn);
+        };
+        const p = this.commands.then(run, run);
         this.commands = p.catch(() => undefined);
         return p;
     }
@@ -766,16 +778,27 @@ class Opnsense extends utils.Adapter {
             throw new Error(`invalid rule UUID ${uuid}`);
         }
         this.log.info(`Firewall rule ${uuid}: ${enabled ? 'enable' : 'disable'}`);
-        const r = await this.call(c =>
-            c.post<{ result?: string; changed?: boolean }>(
-                `/api/firewall/filter/toggle_rule/${uuid}/${enabled ? 1 : 0}`,
-            ),
-        );
-        if (r?.result === 'not found') {
-            throw new Error(`firewall rule ${uuid} not found`);
-        }
-        await this.call(c => c.post('/api/firewall/filter/apply'));
+        // an unknown UUID is refused with {"result": "failed"}, which the client turns into an error
+        await this.call(c => c.post(`/api/firewall/filter/toggle_rule/${uuid}/${enabled ? 1 : 0}`));
+        const applied = await this.call(c => c.post<{ status?: string }>('/api/firewall/filter/apply'));
         this.refresh('config');
+        const status = typeof applied?.status === 'string' ? applied.status.trim() : 'OK';
+        if (!status.toUpperCase().startsWith('OK')) {
+            throw new Error(`applying the firewall rules failed: ${status}`);
+        }
+        // a 200 answer is not proof: read the rule back (an unknown UUID gives an empty array)
+        const now = await this.call(c =>
+            c.get<{ rule?: { enabled?: string } } | unknown[]>(`/api/firewall/filter/get_rule/${uuid}`),
+        );
+        const state = Array.isArray(now) ? undefined : now?.rule?.enabled;
+        if (state === undefined) {
+            throw new Error(`firewall rule ${uuid} not found after the change`);
+        }
+        if (state !== (enabled ? '1' : '0')) {
+            throw new Error(
+                `firewall rule ${uuid} is still ${state === '1' ? 'enabled' : 'disabled'} after the change`,
+            );
+        }
     }
 
     /** Marks this instance's ping jobs, so instances sharing a firewall leave each other's jobs alone. */

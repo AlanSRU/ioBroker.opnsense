@@ -180,3 +180,40 @@ export class RateTracker {
 export function errorMessage(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
+
+/**
+ * Runs tasks one at a time. Urgent tasks (user commands) go before waiting normal ones (polls), so a command does
+ * not sit behind a backlog of status queries.
+ */
+export class TaskQueue {
+    private readonly urgent: Array<() => void> = [];
+    private readonly normal: Array<() => void> = [];
+    private busy = false;
+
+    /** Queues `fn`; resolves or rejects with its result once it has run. */
+    public run<R>(fn: () => Promise<R>, urgent = false): Promise<R> {
+        return new Promise<R>((resolve, reject) => {
+            (urgent ? this.urgent : this.normal).push(() => {
+                Promise.resolve()
+                    .then(fn)
+                    .then(resolve, reject)
+                    .finally(() => {
+                        this.busy = false;
+                        this.next();
+                    });
+            });
+            this.next();
+        });
+    }
+
+    private next(): void {
+        if (this.busy) {
+            return;
+        }
+        const task = this.urgent.shift() ?? this.normal.shift();
+        if (task) {
+            this.busy = true;
+            task();
+        }
+    }
+}

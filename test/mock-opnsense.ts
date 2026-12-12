@@ -140,6 +140,11 @@ export class MockOpnSense {
         if (req.method !== 'GET') {
             return ERR.notFound;
         }
+        const rule = /^\/api\/firewall\/filter\/get_rule\/([^/]+)$/.exec(req.path);
+        if (rule) {
+            const r = this.data['/api/firewall/filter/search_rule']?.rows?.find((x: any) => x.uuid === rule[1]);
+            return ok(r ? { rule: { enabled: r.enabled } } : []);
+        }
         if (req.path === '/api/diagnostics/ping/search_jobs') {
             return ok({ total: this.jobs.length, rowCount: this.jobs.length, current: 1, rows: this.jobs });
         }
@@ -157,13 +162,13 @@ export class MockOpnSense {
         if ((m = /^\/api\/firewall\/filter\/toggle_rule\/([^/]+)\/([01])$/.exec(p))) {
             const rule = this.data['/api/firewall/filter/search_rule']?.rows?.find((r: any) => r.uuid === m![1]);
             if (!rule) {
-                return ok({ result: 'not found', changed: false });
+                return ok({ result: 'failed' }); // what OPNsense 26.7 answers for an unknown UUID
             }
             rule.enabled = m[2];
             return ok({ result: m[2] === '1' ? 'Enabled' : 'Disabled', changed: true });
         }
         if (p === '/api/firewall/filter/apply') {
-            return ok({ status: 'OK' });
+            return ok({ status: 'OK\n\n' });
         }
         if ((m = /^\/api\/diagnostics\/interface\/carp_status\/(enable|disable|maintenance)$/.exec(p))) {
             const carp = this.data['/api/diagnostics/interface/get_vip_status']?.carp;
