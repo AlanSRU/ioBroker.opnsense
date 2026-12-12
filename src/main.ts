@@ -895,12 +895,20 @@ class Opnsense extends utils.Adapter {
         }
     }
 
+    /**
+     * Every entry of an alias table. A plain GET stops at 9999 rows (OPNsense's recordset default), which would hide
+     * an entry to remove from a large table; a POST may ask for all rows.
+     */
+    private listAlias(c: OpnSenseClient, name: string): Promise<AliasEntries> {
+        return c.post<AliasEntries>(`/api/firewall/alias_util/list/${name}`, { rowCount: -1 });
+    }
+
     /** Adds an address to, or removes it from, a host or network alias. The firewall table is updated at once. */
     private async changeAlias(name: string, entry: string, add: boolean): Promise<string[]> {
         if (!/^[A-Za-z0-9_]+$/.test(name)) {
             throw new Error(`invalid alias name ${name}`);
         }
-        const before = await this.call(c => c.get<AliasEntries>(`/api/firewall/alias_util/list/${name}`));
+        const before = await this.call(c => this.listAlias(c, name));
         const present = (before?.rows ?? []).some(r => r.ip === entry);
         // OPNsense does not deduplicate reliably, so the adapter only adds what is missing
         if (add !== present) {
@@ -908,7 +916,7 @@ class Opnsense extends utils.Adapter {
                 c.post(`/api/firewall/alias_util/${add ? 'add' : 'delete'}/${name}`, { address: entry }),
             );
         }
-        const after = await this.call(c => c.get<AliasEntries>(`/api/firewall/alias_util/list/${name}`));
+        const after = await this.call(c => this.listAlias(c, name));
         this.refresh('config');
         return (after?.rows ?? []).map(r => r.ip ?? '').filter(Boolean);
     }

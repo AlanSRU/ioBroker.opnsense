@@ -205,7 +205,8 @@ settings, the alias commands need **Firewall aliases** and **Allow adding and re
 ## Known limitations
 
 - **At most 9999 entries per list.** OPNsense answers firewall rule, ARP, DHCP lease and service queries with at most
-  9999 rows when no page size is given, so beyond that the adapter sees only the first 9999.
+  9999 rows when no page size is given, so beyond that the adapter sees only the first 9999. The alias commands are not
+  affected: they read the whole alias table.
 - **ISC DHCP leases are not read.** On OPNsense 26.x ISC DHCP is a plugin whose lease API the adapter does not use yet;
   Dnsmasq and Kea are supported. The ARP table still shows ISC clients.
 - **Wake-on-LAN needs the os-wol plugin**, and the interface must have a static IPv4 address (OPNsense computes the broadcast
@@ -241,6 +242,8 @@ the connection is back.
 
 - (Alan Paris) **Breaking:** the script commands `aliasAddEntry` / `aliasRemoveEntry` need the new setting "Allow adding
   and removing alias entries" (off by default)
+- (Alan Paris) The alias commands read the whole alias table, so removing an entry also works on tables with more than
+  9999 entries
 - (Alan Paris) README: lists of more than 9999 entries are a known limitation
 
 ### 0.2.0 (2026-12-12)

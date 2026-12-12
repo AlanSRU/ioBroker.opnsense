@@ -156,6 +156,8 @@ tests.integration(path.join(__dirname, '..'), {
                 // adding an entry twice does not call the firewall again
                 await send('aliasAddEntry', { alias: 'iob_blocked', entry: '10.41.0.52' });
                 expect(mock.calls('POST', '/api/firewall/alias_util/add/iob_blocked')).to.have.length(1);
+                // the alias table is read with POST and rowCount -1: a GET would stop at 9999 rows
+                expect(mock.calls('POST', '/api/firewall/alias_util/list/iob_blocked')[0].body).to.deep.equal({ rowCount: -1 });
                 const bad = await send('aliasAddEntry', { alias: 'iob_blocked', entry: 'nonsense' });
                 expect(bad).to.have.property('error');
                 const removed = await send('aliasRemoveEntry', { alias: 'iob_blocked', entry: '10.41.0.52' });

@@ -192,6 +192,10 @@ export class MockOpnSense {
             // a validation failure gives an empty array, not an error
             return ok(/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac) ? { status: 'OK' } : []);
         }
+        if ((m = /^\/api\/firewall\/alias_util\/list\/([^/]+)$/.exec(p))) {
+            // a POST may carry rowCount; -1 asks for every row
+            return p in this.data ? ok(this.data[p]) : ERR.notFound;
+        }
         if ((m = /^\/api\/firewall\/alias_util\/(add|delete)\/([^/]+)$/.exec(p))) {
             const list = this.data[`/api/firewall/alias_util/list/${m[2]}`];
             if (!list) {
