@@ -19,6 +19,7 @@
     "Firewall aliases": "防火墙别名",
     "Firewall rules": "防火墙规则",
     "Allow switching firewall rules on and off": "允许启用和停用防火墙规则",
+    "Allow adding and removing alias entries": "允许添加和删除别名条目",
     "Gateways": "网关",
     "HTTP (unencrypted)": "HTTP（未加密）",
     "HTTPS": "HTTPS",

@@ -143,6 +143,7 @@
     "enableAliases": false,
     "checkUpdates": true,
     "allowRuleSwitching": false,
+    "allowAliasChanges": false,
     "allowPowerControl": false
   },
   "objects": [],

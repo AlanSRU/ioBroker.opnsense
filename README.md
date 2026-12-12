@@ -139,6 +139,8 @@ when history or another custom setting is configured on one of them: those stay,
   as essential (for example the web GUI or the packet filter) only get a restart button.
 - **Allow switching firewall rules on and off** makes `firewall.rules.<uuid>.enabled` a writable switch and allows the
   `setRuleEnabled` script command (off by default). Without it the rules are shown read-only.
+- **Allow adding and removing alias entries** allows the `aliasAddEntry` and `aliasRemoveEntry` script commands (off by
+  default). The alias objects are read-only either way.
 - **Allow reboot and shutdown of the firewall** creates `control.reboot` and `control.halt` (off by default). Anyone who may
   write states in ioBroker can then take your network down.
 
@@ -197,11 +199,13 @@ sendTo('opnsense.0', 'getHosts', {}, res => log(JSON.stringify(res.result)));
 ```
 
 `setRuleEnabled` needs **Firewall rules** and **Allow switching firewall rules on and off** turned on in the instance
-settings, the alias commands need **Firewall aliases**, and `serviceAction` needs service control; otherwise they answer
-with an error.
+settings, the alias commands need **Firewall aliases** and **Allow adding and removing alias entries**, and
+`serviceAction` needs service control; otherwise they answer with an error.
 
 ## Known limitations
 
+- **At most 9999 entries per list.** OPNsense answers firewall rule, ARP, DHCP lease and service queries with at most
+  9999 rows when no page size is given, so beyond that the adapter sees only the first 9999.
 - **ISC DHCP leases are not read.** On OPNsense 26.x ISC DHCP is a plugin whose lease API the adapter does not use yet;
   Dnsmasq and Kea are supported. The ARP table still shows ISC clients.
 - **Wake-on-LAN needs the os-wol plugin**, and the interface must have a static IPv4 address (OPNsense computes the broadcast
@@ -233,6 +237,12 @@ the connection is back.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Alan Paris) **Breaking:** the script commands `aliasAddEntry` / `aliasRemoveEntry` need the new setting "Allow adding
+  and removing alias entries" (off by default)
+- (Alan Paris) README: lists of more than 9999 entries are a known limitation
+
 ### 0.2.0 (2026-12-12)
 
 - (Alan Paris) **Breaking:** switching firewall rules, by state or by script, needs the new setting "Allow switching

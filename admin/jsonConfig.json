@@ -429,6 +429,16 @@
                     "lg": 12,
                     "xl": 12
                 },
+                "allowAliasChanges": {
+                    "type": "checkbox",
+                    "label": "Allow adding and removing alias entries",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "allowPowerControl": {
                     "type": "checkbox",
                     "label": "Allow reboot and shutdown of the firewall",

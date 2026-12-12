@@ -37,6 +37,7 @@ export interface Settings {
     ruleSwitching: boolean;
     ruleFilter: string;
     aliases: boolean;
+    aliasChanges: boolean;
     checkUpdates: boolean;
     powerControl: boolean;
 }
@@ -126,6 +127,7 @@ export function parseSettings(raw: ioBroker.AdapterConfig | Record<string, unkno
             ruleSwitching: flag('allowRuleSwitching', false),
             ruleFilter: (toStr(cfg.ruleFilter) ?? '').trim(),
             aliases: flag('enableAliases', false),
+            aliasChanges: flag('allowAliasChanges', false),
             checkUpdates: flag('checkUpdates', true),
             powerControl: flag('allowPowerControl', false),
         },

@@ -995,6 +995,9 @@ class Opnsense extends utils.Adapter {
                     if (!this.settings?.aliases) {
                         return reply({ error: 'Firewall aliases are disabled in the instance settings' });
                     }
+                    if (!this.settings?.aliasChanges) {
+                        return reply({ error: 'Changing alias entries is not allowed in the instance settings' });
+                    }
                     const { alias, entry } = msg;
                     const entries = await this.exclusive(() =>
                         this.changeAlias(alias, entry.trim(), obj.command === 'aliasAddEntry'),

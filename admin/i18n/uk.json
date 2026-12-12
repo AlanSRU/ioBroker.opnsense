@@ -19,6 +19,7 @@
     "Firewall aliases": "Псевдоніми брандмауера",
     "Firewall rules": "Правила брандмауера",
     "Allow switching firewall rules on and off": "Дозволити вмикання та вимикання правил брандмауера",
+    "Allow adding and removing alias entries": "Дозволити додавання та видалення записів псевдонімів",
     "Gateways": "Шлюзи",
     "HTTP (unencrypted)": "HTTP (незашифрований)",
     "HTTPS": "HTTPS",

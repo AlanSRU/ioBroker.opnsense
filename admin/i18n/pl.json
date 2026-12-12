@@ -19,6 +19,7 @@
     "Firewall aliases": "Aliasy zapory sieciowej",
     "Firewall rules": "Reguły zapory sieciowej",
     "Allow switching firewall rules on and off": "Zezwalaj na włączanie i wyłączanie reguł zapory sieciowej",
+    "Allow adding and removing alias entries": "Zezwalaj na dodawanie i usuwanie wpisów aliasów",
     "Gateways": "Bramy sieciowe",
     "HTTP (unencrypted)": "HTTP (nieszyfrowany)",
     "HTTPS": "HTTPS",

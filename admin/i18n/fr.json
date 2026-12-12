@@ -19,6 +19,7 @@
     "Firewall aliases": "Alias ​​de pare-feu",
     "Firewall rules": "Règles de pare-feu",
     "Allow switching firewall rules on and off": "Autoriser l'activation et la désactivation des règles de pare-feu",
+    "Allow adding and removing alias entries": "Autoriser l'ajout et la suppression d'entrées d'alias",
     "Gateways": "Passerelles",
     "HTTP (unencrypted)": "HTTP (non chiffré)",
     "HTTPS": "HTTPS",

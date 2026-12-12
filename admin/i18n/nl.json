@@ -19,6 +19,7 @@
     "Firewall aliases": "Firewall-aliassen",
     "Firewall rules": "Firewallregels",
     "Allow switching firewall rules on and off": "In- en uitschakelen van firewallregels toestaan",
+    "Allow adding and removing alias entries": "Toevoegen en verwijderen van alias-items toestaan",
     "Gateways": "Gateways",
     "HTTP (unencrypted)": "HTTP (niet-versleuteld)",
     "HTTPS": "HTTPS",
