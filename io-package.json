@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "opnsense",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "news": {
       "0.2.0": {
         "en": "Breaking: switching firewall rules needs the new setting \"Allow switching firewall rules on and off\"; rule and alias script commands follow their settings; service control is off for new instances. Fixes from a code review: safer connection test, strict switch values, commands run in turn and before polls, presence fixes, new unreachable states",
