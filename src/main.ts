@@ -22,6 +22,8 @@ const TIMEOUT_RETRY_MS = 10 * 60_000;
 const UPDATE_CHECK_MS = 24 * 3600_000;
 /** How long a presence probe pings before its result is read. */
 const PROBE_WAIT_MS = 3000;
+/** Wait before restarting after a failed startup. */
+const STARTUP_RETRY_MS = 60_000;
 /** Description of the adapter's ping jobs, so leftovers from an interrupted run can be found and removed. */
 const PROBE_TAG = 'ioBroker presence probe';
 /** Answers meaning "this endpoint is not usable here", not "the firewall is down". */
@@ -90,6 +92,16 @@ class Opnsense extends utils.Adapter {
     // ---- lifecycle --------------------------------------------------------------------------
 
     private async onReady(): Promise<void> {
+        try {
+            await this.start();
+        } catch (err) {
+            // e.g. the objects database not answering: try again later instead of half-running or crashing
+            this.log.error(`Startup failed: ${errorMessage(err)}. Restarting in 1 minute.`);
+            this.setTimeout(() => this.restart(), STARTUP_RETRY_MS);
+        }
+    }
+
+    private async start(): Promise<void> {
         this.writer = new ObjectWriter(this, () => this.unloaded);
         await this.setState('info.connection', false, true);
 
@@ -296,7 +308,7 @@ class Opnsense extends utils.Adapter {
         config.push(F.pollSystemInfo);
         if (s.firewallRules) {
             config.push(async ctx => {
-                const idx = await F.pollFirewallRules(ctx, s.ruleFilter);
+                const idx = await F.pollFirewallRules(ctx, s.ruleFilter, s.ruleSwitching);
                 if (idx) {
                     this.rules = idx;
                 }
@@ -680,6 +692,9 @@ class Opnsense extends utils.Adapter {
             throw new Error(`${rel} needs true or false, not ${JSON.stringify(val)}`);
         }
         if ((m = /^firewall\.rules\.([^.]+)\.enabled$/.exec(rel))) {
+            if (!this.settings?.ruleSwitching) {
+                throw new Error('switching firewall rules is not allowed in the instance settings');
+            }
             const uuid = this.rules.get(m[1]) ?? (await this.getStateAsync(`firewall.rules.${m[1]}.uuid`))?.val;
             if (typeof uuid !== 'string' || !uuid) {
                 throw new Error('rule not known (yet); wait for the next poll');
@@ -934,6 +949,9 @@ class Opnsense extends utils.Adapter {
                     }
                     if (!this.settings?.firewallRules) {
                         return reply({ error: 'Firewall rules are disabled in the instance settings' });
+                    }
+                    if (!this.settings?.ruleSwitching) {
+                        return reply({ error: 'Switching firewall rules is not allowed in the instance settings' });
                     }
                     const { uuid, enabled } = msg;
                     await this.exclusive(() => this.setRuleEnabled(uuid, enabled));

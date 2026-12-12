@@ -281,7 +281,7 @@
                 },
                 "enableFirewallRules": {
                     "type": "checkbox",
-                    "label": "Firewall rules (with on/off switch)",
+                    "label": "Firewall rules",
                     "xs": 12,
                     "sm": 6,
                     "md": 4,
@@ -413,6 +413,16 @@
                 "allowServiceControl": {
                     "type": "checkbox",
                     "label": "Allow starting, stopping and restarting services",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "allowRuleSwitching": {
+                    "type": "checkbox",
+                    "label": "Allow switching firewall rules on and off",
+                    "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,

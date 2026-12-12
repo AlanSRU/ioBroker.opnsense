@@ -561,9 +561,12 @@ export async function pollNetwork(
             .filter(d => d.enabled && !sightings.get(d.mac)?.online && opts.tracker.inGrace(d.mac, ctx.now))
             .map(d => ({ mac: d.mac, ip: sightings.get(d.mac)?.ip ?? opts.tracker.ipOf(d.mac) }))
             .filter((c): c is { mac: string; ip: string } => !!c.ip)
+            // least recently probed first, so with more candidates than probes every device gets its turn
+            .sort((a, b) => opts.tracker.probedAt(a.mac) - opts.tracker.probedAt(b.mac))
             .slice(0, MAX_PROBES_PER_POLL);
         const replied = new Set<string>();
         for (const c of candidates) {
+            opts.tracker.noteProbe(c.mac, ctx.now);
             if (await opts.probe(c.ip)) {
                 replied.add(c.mac);
             }
@@ -920,8 +923,15 @@ export function ruleKey(uuid: string): string {
     return sanitizeId(uuid.replace(/-/g, ''));
 }
 
-/** Firewall rules that can be changed through the API (not automatic or legacy ones), each with an enable switch. */
-export async function pollFirewallRules(ctx: FeatureContext, filter: string): Promise<Map<string, string> | undefined> {
+/**
+ * Firewall rules that can be changed through the API (not automatic or legacy ones). `enabled` is a switch when
+ * switching is allowed, otherwise a read-only indicator.
+ */
+export async function pollFirewallRules(
+    ctx: FeatureContext,
+    filter: string,
+    switching = false,
+): Promise<Map<string, string> | undefined> {
     const { w } = ctx;
     const rules = rowsOf(await ctx.fetch<T.SearchResult<T.FirewallRule>>('/api/firewall/filter/search_rule'));
     if (!rules) {
@@ -944,7 +954,11 @@ export async function pollFirewallRules(ctx: FeatureContext, filter: string): Pr
         await w.state(`${p}.interface`, text('Interface'), toStr(r['%interface']) || toStr(r.interface));
         await w.state(`${p}.action`, text('Action'), toStr(r.action));
         await w.state(`${p}.direction`, text('Direction'), toStr(r.direction));
-        await w.state(`${p}.enabled`, toggle('Rule enabled', 'switch.enable'), toBool(r.enabled) ?? true);
+        await w.state(
+            `${p}.enabled`,
+            switching ? toggle('Rule enabled', 'switch.enable') : { ...indicator('Rule enabled'), write: false },
+            toBool(r.enabled) ?? true,
+        );
     }
     await w.removeStale('firewall.rules', index.keys());
     return index;

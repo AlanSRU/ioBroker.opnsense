@@ -59,6 +59,8 @@ tests.integration(path.join(__dirname, '..'), {
                         intervalStatus: 10,
                         intervalNetwork: 15,
                         enableFirewallRules: true,
+                        allowRuleSwitching: true,
+                        allowServiceControl: true,
                         enableAliases: true,
                         presenceDevices: [{ enabled: true, name: 'Phone', mac: 'aa:bb:cc:00:00:01', interface: '' }],
                     },

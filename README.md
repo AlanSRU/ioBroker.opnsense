@@ -26,7 +26,7 @@ What it gives you:
   presence devices with a debounced `present` flag, last-seen time and a Wake-on-LAN button
 - **VPN**: OpenVPN servers (connected clients) and clients, WireGuard tunnels and peers, IPsec tunnels
 - **CARP**: enable and maintenance-mode switches, master/backup state per CARP virtual IP
-- **Firewall**: rules with an on/off switch (applied immediately), aliases
+- **Firewall**: rules, optionally with an on/off switch (applied immediately), aliases
 - **Control**: optional reboot and shutdown buttons
 - **Scripts**: `sendTo` commands for Wake-on-LAN, services, rules, aliases and the host list
 
@@ -119,7 +119,8 @@ or someone else already checked within the last day. Without a check, OPNsense d
   objects view are kept.
 - **Keep present after last sighting** avoids false "away" events when a phone sleeps for a moment.
 - **Probe presence devices before reporting them away** (on by default): when a device on the presence list is no longer
-  seen, the firewall pings its last address for a few seconds, at most three devices per network poll. A device that is still
+  seen, the firewall pings its last address for a few seconds, at most three devices per network poll, taking turns when
+  more are waiting. A device that is still
   there answers (at least the firewall's ARP request, even if it ignores pings) and stays present. Needs the "Diagnostics:
   Ping" privilege and a grace period longer than the network poll interval. The ping jobs are named "ioBroker presence probe"
   and removed again right away.
@@ -133,8 +134,10 @@ when history or another custom setting is configured on one of them: those stay,
 
 ### Control
 
-- **Allow starting, stopping and restarting services** creates the service buttons (on by default). Services OPNsense marks
+- **Allow starting, stopping and restarting services** creates the service buttons (off by default). Services OPNsense marks
   as essential (for example the web GUI or the packet filter) only get a restart button.
+- **Allow switching firewall rules on and off** makes `firewall.rules.<uuid>.enabled` a writable switch and allows the
+  `setRuleEnabled` script command (off by default). Without it the rules are shown read-only.
 - **Allow reboot and shutdown of the firewall** creates `control.reboot` and `control.halt` (off by default). Anyone who may
   write states in ioBroker can then take your network down.
 
@@ -164,7 +167,7 @@ when history or another custom setting is configured on one of them: those stay,
 | `vpn.wireguard.<tunnel>.*` | `up`, `device`, `listenPort`, `peerCount`, `connectedPeers`, and `peers.<key>.connected` / `latestHandshake` / `endpoint` / `allowedIps` / byte counters |
 | `vpn.ipsec.<name>.*` | `connected`, `description`, `localAddress`, `remoteAddress`, `version`, `installedFor` (s), byte counters |
 | `carp.*` | switches `enabled` and `maintenanceMode`, `demotion`; `vips.<if>_vhid<n>.master` / `status` / `address` (only on firewalls with CARP) |
-| `firewall.rules.<uuid>.*` | switch `enabled`, `description`, `interface`, `action`, `direction`, `uuid`. Only rules you created (Firewall > Rules); automatic and legacy rules are left out. |
+| `firewall.rules.<uuid>.*` | `enabled` (a switch when switching is allowed), `description`, `interface`, `action`, `direction`, `uuid`. Only rules you created (Firewall > Rules); automatic and legacy rules are left out. |
 | `firewall.aliases.<name>.*` | `entries` (JSON), `entryCount`, `resolvedCount`, `type`, `enabled`, `description`. Only aliases you created. |
 | `control.reboot`, `control.halt` | Only when allowed in the settings |
 
@@ -192,8 +195,9 @@ sendTo('opnsense.0', 'aliasRemoveEntry', { alias: 'blocked_hosts', entry: '10.0.
 sendTo('opnsense.0', 'getHosts', {}, res => log(JSON.stringify(res.result)));
 ```
 
-`setRuleEnabled` needs **Firewall rules** turned on in the instance settings, the alias commands need **Firewall
-aliases**, and `serviceAction` needs service control; otherwise they answer with an error.
+`setRuleEnabled` needs **Firewall rules** and **Allow switching firewall rules on and off** turned on in the instance
+settings, the alias commands need **Firewall aliases**, and `serviceAction` needs service control; otherwise they answer
+with an error.
 
 ## Known limitations
 
@@ -230,13 +234,17 @@ the connection is back.
 -->
 ### **WORK IN PROGRESS**
 
-- (Alan Paris) **Breaking:** the script commands `setRuleEnabled` and `aliasAddEntry` / `aliasRemoveEntry` now need
-  "Firewall rules" or "Firewall aliases" turned on in the instance settings
+- (Alan Paris) **Breaking:** switching firewall rules, by state or by script, needs the new setting "Allow switching
+  firewall rules on and off" (off by default); without it the rules are read-only. The script commands
+  `setRuleEnabled` and `aliasAddEntry` / `aliasRemoveEntry` also need "Firewall rules" or "Firewall aliases" turned on
+- (Alan Paris) Service control is off by default for new instances
 - (Alan Paris) "Test connection" and "Read certificate fingerprint" answer only the admin, and the test never sends the
   saved API key and secret to another host
 - (Alan Paris) Rule and CARP switches accept only true or false; commands run one at a time
 - (Alan Paris) Presence: a failed ARP query no longer reports devices away, a ping answer from an address now used by
   another device is ignored, and auto-tracked hosts that disappear turn absent
+- (Alan Paris) Presence probes take turns when more devices wait than one poll can probe
+- (Alan Paris) A failed startup is logged and retried after a minute instead of leaving the adapter half started
 - (Alan Paris) Replies over 32 MiB are refused; ping jobs are labelled per instance
 
 ### 0.1.0 (2026-12-03)

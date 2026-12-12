@@ -625,6 +625,18 @@ describe('features', () => {
                     },
                 });
                 expect(calls).to.equal(F.MAX_PROBES_PER_POLL);
+                // the next poll probes the devices that had to wait, not the same three again
+                const probed: string[] = [];
+                await F.pollNetwork(ctxFor(fa, fixtureData(), 55_000), {
+                    watched: many,
+                    trackAll: false,
+                    tracker,
+                    probe: ip => {
+                        probed.push(ip);
+                        return Promise.resolve(false);
+                    },
+                });
+                expect(probed).to.deep.equal(['10.41.0.13', '10.41.0.14', '10.41.0.15']);
                 let seenCalls = 0;
                 await F.pollNetwork(
                     ctxFor(fa, fixtureData(), 60_000),
@@ -655,6 +667,16 @@ describe('features', () => {
                 locked: false,
             });
             expect(idx!.get('pf')!.locked).to.equal(true);
+        });
+
+        it('makes the rule switch writable only when switching is allowed', async () => {
+            const id = 'firewall.rules.39a2eb3cce3f4d0c9280e827e8b940d3.enabled';
+            const fa = new FakeAdapter();
+            await F.pollFirewallRules(ctxFor(fa, fixtureData()), '');
+            expect(fa.objects.get(id)!.common).to.include({ role: 'indicator', write: false });
+            const fb = new FakeAdapter();
+            await F.pollFirewallRules(ctxFor(fb, fixtureData()), '', true);
+            expect(fb.objects.get(id)!.common).to.include({ role: 'switch.enable', write: true });
         });
 
         it('filters rules by description, case-insensitively', async () => {

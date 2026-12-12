@@ -117,7 +117,7 @@
     "enableInterfaces": true,
     "enableGateways": true,
     "enableServices": true,
-    "allowServiceControl": true,
+    "allowServiceControl": false,
     "enableNetwork": true,
     "trackAllHosts": false,
     "presenceGrace": 180,
@@ -129,6 +129,7 @@
     "ruleFilter": "",
     "enableAliases": false,
     "checkUpdates": true,
+    "allowRuleSwitching": false,
     "allowPowerControl": false
   },
   "objects": [],
