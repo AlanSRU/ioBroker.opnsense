@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "opnsense",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "news": {
       "0.3.0": {
         "en": "Breaking: the alias script commands need the new setting \"Allow adding and removing alias entries\" (off by default); they now also work on alias tables with more than 9999 entries. README: lists of more than 9999 entries are a known limitation",
