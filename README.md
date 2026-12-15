@@ -110,7 +110,7 @@ or someone else already checked within the last day. Without a check, OPNsense d
 
 ### Network and presence
 
-- **Read DHCP leases and ARP table** fills the `network` channel with counts and a JSON host list. Dnsmasq and Kea
+- **Read DHCP leases and ARP table** fills the `network` folder with counts and a JSON host list. Dnsmasq and Kea
   are supported. For every DHCP range it also reports the pool size, the active leases in
   it and the utilization in percent (`network.dhcp.<interface>`).
 - **Presence devices**: one row per device you want to track, with a name, the MAC address and optionally the OPNsense
@@ -247,8 +247,9 @@ the connection is back.
 
 - (Alan Paris) With certificate fingerprint checking, a connection or TLS handshake that gets no answer now ends after
   the request timeout. Before, it could hold up all polling and commands.
-- (Alan Paris) A failed network query no longer writes wrong values: the online count, host list, lease count and DHCP
-  pools keep their last values instead of dropping to 0 or being removed.
+- (Alan Paris) A failed network query no longer writes wrong values: without the ARP table the online count and host
+  list keep their last values, and after a failed lease query the lease count and DHCP pools do, instead of dropping
+  to 0 or being removed.
 - (Alan Paris) Rule switching (state and `setRuleEnabled`) acts only on rules the adapter lists. Rules kept for their
   history settings, or excluded by the description filter, are refused.
 - (Alan Paris) Names you give to folders and states in the admin are kept on restart.

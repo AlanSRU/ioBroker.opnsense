@@ -534,7 +534,7 @@ class Opnsense extends utils.Adapter {
             this.probeFailures = 0;
             this.lastProbeErrorText = '';
         }
-        this.updateConnection();
+        this.updateConnection(true);
     }
 
     /** A failure that means the firewall is unreachable or rejects us: counted, logged once per distinct message. */
@@ -565,13 +565,16 @@ class Opnsense extends utils.Adapter {
         this.updateConnection();
     }
 
-    /** Derives info.connection from both failure counters and logs the transitions once. */
-    private updateConnection(): void {
+    /**
+     * Derives info.connection from both failure counters and logs the transitions once. Only an answer from the
+     * firewall (`answered`) can bring the connection up; a failure can only take it down.
+     */
+    private updateConnection(answered = false): void {
         if (this.unloaded) {
             return;
         }
         const ok = this.failures < FAILURES_BEFORE_OFFLINE && this.probeFailures < FAILURES_BEFORE_OFFLINE;
-        if (ok && !this.isConnected) {
+        if (ok && answered && !this.isConnected) {
             this.isConnected = true;
             // endpoints skipped for timing out were probably victims of the outage: try them again
             for (const p of this.skippedForTimeouts) {
