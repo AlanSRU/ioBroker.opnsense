@@ -64,6 +64,8 @@ class Opnsense extends utils.Adapter {
     private failures = 0;
     private lastErrorText = '';
     private readonly unavailable = new Map<string, number>();
+    /** Paths whose last answer was "not found" or "forbidden": not in use on this firewall, rather than failed. */
+    private readonly notOffered = new Set<string>();
     /** Consecutive timeouts per path, and paths skipped because of them (cleared on reconnect). */
     private readonly timeouts = new Map<string, number>();
     private readonly skippedForTimeouts = new Set<string>();
@@ -345,6 +347,7 @@ class Opnsense extends utils.Adapter {
                 ctx.now = Date.now();
                 return data;
             },
+            notOffered: path => this.notOffered.has(path),
         };
         for (const job of tier.jobs) {
             if (this.unloaded) {
@@ -436,6 +439,7 @@ class Opnsense extends utils.Adapter {
         try {
             const data = await this.call(c => c.get<R>(path, query));
             this.unavailable.delete(path);
+            this.notOffered.delete(path);
             this.timeouts.delete(path);
             // this endpoint recovered: a later failure episode should warn again
             for (const key of [...this.reported]) {
@@ -450,6 +454,7 @@ class Opnsense extends utils.Adapter {
                 // a request cut off by stopping the instance says nothing about the firewall
                 throw err;
             }
+            this.notOffered.delete(path);
             const probe = path === F.PROBE_PATH;
             if (probe && (ENDPOINT_KINDS.has(err.kind) || err.kind === 'server' || err.kind === 'validation')) {
                 // The firewall answered, but the probe is unusable. It is required, so this takes the connection
@@ -462,6 +467,7 @@ class Opnsense extends utils.Adapter {
                 return undefined;
             }
             if (ENDPOINT_KINDS.has(err.kind)) {
+                this.notOffered.add(path);
                 this.onSuccess(); // the firewall answered, so the connection itself is fine
                 this.unavailable.set(path, Date.now() + UNAVAILABLE_RETRY_MS);
                 this.reportUnavailable(path, err);
@@ -712,9 +718,10 @@ class Opnsense extends utils.Adapter {
             if (!this.settings?.ruleSwitching) {
                 throw new Error('switching firewall rules is not allowed in the instance settings');
             }
-            const uuid = this.rules.get(m[1]) ?? (await this.getStateAsync(`firewall.rules.${m[1]}.uuid`))?.val;
-            if (typeof uuid !== 'string' || !uuid) {
-                throw new Error('rule not known (yet); wait for the next poll');
+            // only rules the last poll found: a rule object kept for its history settings no longer acts
+            const uuid = this.rules.get(m[1]);
+            if (!uuid) {
+                throw new Error('rule not known (yet), or no longer matching the rule filter; wait for the next poll');
             }
             await this.setRuleEnabled(uuid, val as boolean);
             await this.setState(rel, { val, ack: true });
@@ -992,6 +999,11 @@ class Opnsense extends utils.Adapter {
                         return reply({ error: 'Switching firewall rules is not allowed in the instance settings' });
                     }
                     const { uuid, enabled } = msg;
+                    if (![...this.rules.values()].includes(uuid)) {
+                        return reply({
+                            error: 'Rule not known (yet), or not matching "Only rules whose description contains"; wait for the next poll',
+                        });
+                    }
                     await this.exclusive(() => this.setRuleEnabled(uuid, enabled));
                     return reply({ result: 'ok' });
                 }

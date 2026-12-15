@@ -40,6 +40,8 @@ function ctxFor(fa: FakeAdapter, data: Record<string, unknown>, now = Date.now()
         rates: new RateTracker(),
         now,
         fetch: <R>(path: string): Promise<R | undefined> => Promise.resolve(data[path] as R | undefined),
+        // a path missing from the data is not offered; one set to undefined failed
+        notOffered: (path: string): boolean => !(path in data),
     };
 }
 
@@ -64,6 +66,17 @@ async function pollEverything(fa: FakeAdapter, data = fixtureData(), now = Date.
     await F.pollFirewallAliases(ctx);
     return ctx;
 }
+
+describe('uniqueKeys', () => {
+    it('never gives a duplicate the id of another item', () => {
+        const keys = F.uniqueKeys(['a', 'a', 'a_2', 'A'], n => n).map(([k]) => k);
+        expect(keys).to.deep.equal(['a', 'a_3', 'a_2', 'A_4']);
+    });
+
+    it('keeps the plain suffixes when nothing collides', () => {
+        expect(F.uniqueKeys(['x', 'y', 'x'], n => n).map(([k]) => k)).to.deep.equal(['x', 'y', 'x_2']);
+    });
+});
 
 describe('features', () => {
     describe('object tree audit (E3009 and roles)', () => {
@@ -479,6 +492,62 @@ describe('features', () => {
             data['/api/dnsmasq/settings/search_range'].rows = [];
             await F.pollNetwork(ctx, opts);
             expect(fa.objects.has('network.dhcp')).to.equal(false);
+        });
+
+        it('keeps state names the user changed, but channel names follow the firewall', async () => {
+            const fa = new FakeAdapter();
+            const common = (id: string): ioBroker.StateCommon => {
+                const obj = fa.objects.get(id);
+                expect(obj, id).to.not.equal(undefined);
+                return (obj as ioBroker.SettableObject).common as ioBroker.StateCommon;
+            };
+            await pollEverything(fa);
+            common('system.uptime').name = 'My uptime';
+            common('interfaces.lan').name = 'My LAN';
+            await pollEverything(fa);
+            expect(common('system.uptime').name).to.equal('My uptime');
+            expect(common('interfaces.lan').name).to.not.equal('My LAN');
+        });
+
+        describe('a failed query keeps the last values', () => {
+            const opts = { watched: [], trackAll: false, tracker: new PresenceTracker(0) };
+            const afterFailure = async (path: string): Promise<FakeAdapter> => {
+                const fa = new FakeAdapter();
+                const data: Record<string, unknown> = fixtureData();
+                const ctx = ctxFor(fa, data);
+                await F.pollNetwork(ctx, opts);
+                data[path] = undefined;
+                await F.pollNetwork(ctx, opts);
+                return fa;
+            };
+
+            it('ARP table: online count and host list', async () => {
+                const before = new FakeAdapter();
+                await F.pollNetwork(ctxFor(before, fixtureData()), opts);
+                const fa = await afterFailure('/api/diagnostics/interface/search_arp');
+                expect(fa.states.get('network.onlineCount')).to.be.above(0);
+                expect(fa.states.get('network.onlineCount')).to.equal(before.states.get('network.onlineCount'));
+                expect(fa.states.get('network.hosts')).to.equal(before.states.get('network.hosts'));
+            });
+
+            it('Dnsmasq leases while Kea answers with no rows: lease count and pools', async () => {
+                const fa = await afterFailure('/api/dnsmasq/leases/search');
+                expect(fa.states.get('network.leaseCount')).to.be.above(0);
+                expect(fa.objects.has('network.dhcp.lan.size')).to.equal(true);
+            });
+
+            it('Dnsmasq ranges: pools', async () => {
+                const fa = await afterFailure('/api/dnsmasq/settings/search_range');
+                expect(fa.objects.has('network.dhcp.lan.size')).to.equal(true);
+            });
+
+            it('but a backend the firewall does not offer counts as not in use', async () => {
+                const fa = new FakeAdapter();
+                const data = { ...fixtureData(), ...keaData() };
+                delete data['/api/dnsmasq/leases/search'];
+                await F.pollNetwork(ctxFor(fa, data), opts);
+                expect(fa.states.get('network.leaseCount')).to.equal(1);
+            });
         });
 
         it('pools ignore other range types and malformed rows', () => {

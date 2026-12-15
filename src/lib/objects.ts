@@ -60,12 +60,12 @@ export class ObjectWriter {
         return [...keys];
     }
 
-    /** Creates or updates a folder object. */
+    /** Creates or updates a folder object. A name the user changed is kept. */
     public async folder(id: string, name: ioBroker.StringOrTranslated): Promise<void> {
-        await this.ensure(id, { type: 'folder', common: { name }, native: {} });
+        await this.ensure(id, { type: 'folder', common: { name }, native: {} }, true);
     }
 
-    /** Creates or updates a channel object. */
+    /** Creates or updates a channel object. Its name follows the firewall (descriptions), so it is updated. */
     public async channel(id: string, name: ioBroker.StringOrTranslated): Promise<void> {
         await this.ensure(id, { type: 'channel', common: { name }, native: {} });
     }
@@ -89,7 +89,7 @@ export class ObjectWriter {
         await this.ensure(id, { type: 'device', common: { name }, native });
     }
 
-    /** Creates a state object. Booleans default to read-only indicators unless `write` is given. */
+    /** Creates a state object. Booleans default to read-only indicators unless `write` is given. A name the user changed is kept. */
     public async defineState(id: string, spec: StateSpec): Promise<void> {
         const common: ioBroker.StateCommon = {
             read: true,
@@ -102,7 +102,7 @@ export class ObjectWriter {
         if (common.def === undefined) {
             delete common.def;
         }
-        await this.ensure(id, { type: 'state', common, native: {} });
+        await this.ensure(id, { type: 'state', common, native: {} }, true);
     }
 
     /** Creates the state if needed and writes `val` (ack) when it changed. Undefined = not reported: skipped. */
@@ -166,11 +166,11 @@ export class ObjectWriter {
         }
     }
 
-    private async ensure(id: string, obj: ioBroker.SettableObject): Promise<void> {
+    private async ensure(id: string, obj: ioBroker.SettableObject, keepName = false): Promise<void> {
         if (this.created.has(id) || this.isUnloaded()) {
             return;
         }
-        await this.adapter.extendObject(id, obj);
+        await this.adapter.extendObject(id, obj, keepName ? { preserve: { common: ['name'] } } : {});
         this.created.add(id);
         this.existing.add(id);
     }

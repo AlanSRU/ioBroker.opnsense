@@ -34,12 +34,17 @@ export class FakeAdapter {
         return Promise.resolve(out);
     }
 
-    public extendObject(id: string, obj: ioBroker.SettableObject): Promise<void> {
+    public extendObject(
+        id: string,
+        obj: ioBroker.SettableObject,
+        opts: { preserve?: { common?: string[] } } = {},
+    ): Promise<void> {
         const prev = this.objects.get(id);
-        this.objects.set(
-            id,
-            prev ? ({ ...prev, ...obj, common: { ...prev.common, ...obj.common } } as ioBroker.SettableObject) : obj,
-        );
+        const common: Record<string, unknown> = { ...prev?.common, ...obj.common };
+        for (const key of prev ? (opts.preserve?.common ?? []) : []) {
+            common[key] = (prev!.common as Record<string, unknown>)[key];
+        }
+        this.objects.set(id, prev ? ({ ...prev, ...obj, common } as ioBroker.SettableObject) : obj);
         return Promise.resolve();
     }
 

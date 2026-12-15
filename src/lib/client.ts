@@ -88,7 +88,10 @@ export function certFingerprint(raw: Buffer): string {
  * certificate usable without turning verification off.
  */
 class PinnedAgent extends https.Agent {
-    public constructor(private readonly expected: string) {
+    public constructor(
+        private readonly expected: string,
+        private readonly timeoutMs: number,
+    ) {
         super({ keepAlive: true, maxSockets: 2 });
     }
 
@@ -104,8 +107,15 @@ class PinnedAgent extends https.Agent {
         const socket = tls.connect({ ...options, rejectUnauthorized: false });
         const onError = (err: Error): void => callback(err);
         socket.once('error', onError);
+        // The request has no socket until the callback runs, so its own timeout cannot fire while
+        // connecting: a connect or handshake that gets no answer is limited here instead.
+        socket.setTimeout(this.timeoutMs, () =>
+            socket.destroy(new ApiError('timeout', `No TLS handshake within ${this.timeoutMs} ms`)),
+        );
         socket.once('secureConnect', () => {
             socket.removeListener('error', onError);
+            socket.setTimeout(0);
+            socket.removeAllListeners('timeout');
             const actual = certFingerprint(socket.getPeerCertificate().raw);
             if (actual !== this.expected) {
                 socket.destroy();
@@ -136,7 +146,7 @@ export class OpnSenseClient {
         if (opts.protocol === 'http') {
             this.agent = new http.Agent({ keepAlive: true, maxSockets: 2 });
         } else if (opts.tlsMode === 'fingerprint') {
-            this.agent = new PinnedAgent(normalizeFingerprint(opts.fingerprint));
+            this.agent = new PinnedAgent(normalizeFingerprint(opts.fingerprint), opts.timeoutMs);
         } else {
             this.agent = new https.Agent({
                 keepAlive: true,

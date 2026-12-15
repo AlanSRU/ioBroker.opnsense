@@ -166,6 +166,11 @@ tests.integration(path.join(__dirname, '..'), {
                 const hosts = await send('getHosts', {});
                 expect(hosts.result.map(h => h.mac)).to.include('aa:bb:cc:00:00:01');
 
+                // a rule the adapter does not list (here a legacy one) cannot be switched
+                const unlisted = await send('setRuleEnabled', { uuid: '02f4bab031b57d1e30553ce08e0ec131', enabled: false });
+                expect(unlisted.error).to.match(/Rule not known/);
+                expect(mock.calls('POST', '/api/firewall/filter/toggle_rule/02f4bab031b57d1e30553ce08e0ec131/0')).to.have.length(0);
+
                 const unknown = await send('nope', {});
                 expect(unknown).to.have.property('error');
             });

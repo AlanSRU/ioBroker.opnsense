@@ -1,3 +1,4 @@
+import * as net from 'node:net';
 import { expect } from 'chai';
 import { API_KEY, API_SECRET, CERT_FINGERPRINT, MockOpnSense } from '../../test/mock-opnsense';
 import {
@@ -133,6 +134,23 @@ describe('OpnSenseClient', () => {
         mock.delayMs = 500;
         const err = await failure(make({ timeoutMs: 100 }).get(TIME));
         expect(err.kind).to.equal('timeout');
+    });
+
+    it('times out when the TLS handshake gets no answer (fingerprint mode)', async () => {
+        // Accepts TCP but never answers the ClientHello.
+        const sockets: net.Socket[] = [];
+        const silent = net.createServer(s => sockets.push(s));
+        await new Promise<void>(r => silent.listen(0, '127.0.0.1', r));
+        try {
+            const silentPort = (silent.address() as net.AddressInfo).port;
+            const started = Date.now();
+            const err = await failure(make({ port: silentPort, timeoutMs: 200 }).get(TIME));
+            expect(err.kind).to.equal('timeout');
+            expect(Date.now() - started).to.be.below(2000);
+        } finally {
+            sockets.forEach(s => s.destroy());
+            await new Promise(r => silent.close(r));
+        }
     });
 
     it('reports a connection refusal as network', async () => {

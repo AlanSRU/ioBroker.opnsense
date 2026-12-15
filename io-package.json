@@ -3,6 +3,19 @@
     "name": "opnsense",
     "version": "0.3.0",
     "news": {
+      "0.3.1": {
+        "en": "TLS handshakes without an answer now time out; failed network queries keep the last values instead of writing 0 or removing DHCP pools; rule switching only acts on listed rules; names you change on folders and states are kept; fixes for duplicate ids and state roles",
+        "de": "TLS-Handshakes ohne Antwort laufen jetzt in ein Timeout; fehlgeschlagene Netzwerkabfragen behalten die letzten Werte, statt 0 zu schreiben oder DHCP-Pools zu entfernen; Regeln werden nur geschaltet, wenn sie aufgelistet sind; geänderte Namen von Ordnern und Zuständen bleiben erhalten; Korrekturen bei doppelten IDs und Rollen",
+        "ru": "TLS-рукопожатия без ответа теперь завершаются по тайм-ауту; при неудачных сетевых запросах сохраняются последние значения вместо записи 0 или удаления пулов DHCP; переключаются только перечисленные правила; изменённые имена папок и состояний сохраняются; исправления повторяющихся ID и ролей",
+        "pt": "Handshakes TLS sem resposta agora expiram; consultas de rede falhadas mantêm os últimos valores em vez de escrever 0 ou remover pools DHCP; só as regras listadas podem ser comutadas; os nomes alterados em pastas e estados são mantidos; correções de IDs duplicados e funções",
+        "nl": "TLS-handshakes zonder antwoord lopen nu af na de time-out; mislukte netwerkopvragingen behouden de laatste waarden in plaats van 0 te schrijven of DHCP-pools te verwijderen; alleen vermelde regels kunnen worden geschakeld; gewijzigde namen van mappen en states blijven behouden; correcties voor dubbele id's en rollen",
+        "fr": "Les négociations TLS sans réponse expirent désormais ; les requêtes réseau en échec conservent les dernières valeurs au lieu d'écrire 0 ou de supprimer les pools DHCP ; seules les règles listées peuvent être basculées ; les noms modifiés des dossiers et états sont conservés ; corrections des identifiants en double et des rôles",
+        "it": "Gli handshake TLS senza risposta ora vanno in timeout; le query di rete non riuscite mantengono gli ultimi valori invece di scrivere 0 o rimuovere i pool DHCP; si possono commutare solo le regole elencate; i nomi modificati di cartelle e stati vengono mantenuti; correzioni per ID duplicati e ruoli",
+        "es": "Los handshakes TLS sin respuesta ahora expiran; las consultas de red fallidas conservan los últimos valores en lugar de escribir 0 o eliminar los pools DHCP; solo se pueden conmutar las reglas listadas; se conservan los nombres cambiados de carpetas y estados; correcciones de ID duplicados y roles",
+        "pl": "Uzgadnianie TLS bez odpowiedzi kończy się teraz po limicie czasu; nieudane zapytania sieciowe zachowują ostatnie wartości zamiast zapisywać 0 lub usuwać pule DHCP; przełączać można tylko wymienione reguły; zmienione nazwy folderów i stanów są zachowywane; poprawki zduplikowanych ID i ról",
+        "uk": "TLS-рукостискання без відповіді тепер завершуються за тайм-аутом; у разі невдалих мережевих запитів зберігаються останні значення замість запису 0 або видалення пулів DHCP; перемикаються лише перелічені правила; змінені назви тек і станів зберігаються; виправлення повторюваних ID і ролей",
+        "zh-cn": "无应答的 TLS 握手现在会超时；网络查询失败时保留上次的值，不再写入 0 或删除 DHCP 池；只能切换列出的规则；保留对文件夹和状态所改的名称；修复重复 ID 和状态角色"
+      },
       "0.3.0": {
         "en": "Breaking: the alias script commands need the new setting \"Allow adding and removing alias entries\" (off by default); they now also work on alias tables with more than 9999 entries. README: lists of more than 9999 entries are a known limitation",
         "de": "Achtung: Die Skriptbefehle für Aliase erfordern die neue Einstellung \"Hinzufügen und Entfernen von Alias-Einträgen erlauben\" (standardmäßig aus); sie funktionieren jetzt auch bei Alias-Tabellen mit mehr als 9999 Einträgen. README: Listen mit mehr als 9999 Einträgen sind eine bekannte Einschränkung",

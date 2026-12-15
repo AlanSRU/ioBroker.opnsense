@@ -23,6 +23,11 @@ export interface FeatureContext {
     w: ObjectWriter;
     /** GET an endpoint. Resolves undefined when the endpoint is not available on this firewall. */
     fetch<R>(path: string, query?: Query): Promise<R | undefined>;
+    /**
+     * True when fetch gave undefined because the firewall does not offer the endpoint or the API user may not
+     * read it (not installed, missing privilege), rather than because the query failed this time.
+     */
+    notOffered(path: string): boolean;
     rates: RateTracker;
     now: number;
 }
@@ -62,16 +67,34 @@ export const toggle = (name: string, role = 'switch'): StateSpec => ({ name, typ
 
 /**
  * Gives each item a unique, stable id segment; duplicates get a numeric suffix in list order.
- * Ids that differ only in letter case count as duplicates.
+ * Ids that differ only in letter case count as duplicates. A suffix never takes the id of another item
+ * (names a, a, a_2 give a, a_3, a_2).
  */
-function uniqueKeys<I>(items: I[], keyOf: (i: I) => string): Array<[string, I]> {
-    const seen = new Map<string, number>();
-    return items.map(item => {
-        const base = sanitizeId(keyOf(item));
-        const n = (seen.get(base.toLowerCase()) ?? 0) + 1;
-        seen.set(base.toLowerCase(), n);
-        return [n === 1 ? base : `${base}_${n}`, item];
+export function uniqueKeys<I>(items: I[], keyOf: (i: I) => string): Array<[string, I]> {
+    const bases = items.map(item => sanitizeId(keyOf(item)));
+    const taken = new Set<string>();
+    const out: Array<[string, I]> = [];
+    // first come, first served for each id as named, so a later duplicate cannot push a real name aside
+    const first = new Map<string, number>();
+    bases.forEach((b, i) => {
+        if (!first.has(b.toLowerCase())) {
+            first.set(b.toLowerCase(), i);
+            taken.add(b.toLowerCase());
+        }
     });
+    bases.forEach((base, i) => {
+        let key = base;
+        if (first.get(base.toLowerCase()) !== i) {
+            let n = 2;
+            while (taken.has(`${base}_${n}`.toLowerCase())) {
+                n++;
+            }
+            key = `${base}_${n}`;
+            taken.add(key.toLowerCase());
+        }
+        out.push([key, items[i]]);
+    });
+    return out;
 }
 
 /** Rows of a bootgrid `search…` answer, or undefined when the endpoint gave nothing usable. */
@@ -340,7 +363,7 @@ export async function pollServices(ctx: FeatureContext, allowControl: boolean): 
         await w.channel(p, toStr(s.description) || s.id!);
         await w.state(`${p}.name`, text('Service name'), toStr(s.name));
         await w.state(`${p}.description`, text('Description'), toStr(s.description));
-        await w.state(`${p}.running`, indicator('Running', 'indicator.working'), toBool(s.running));
+        await w.state(`${p}.running`, indicator('Running'), toBool(s.running));
         // Locked services (packet filter, configd, …) are essential: OPNsense only offers a restart for them.
         for (const [action, label] of [
             ['start', 'Start service'],
@@ -552,9 +575,16 @@ export async function pollNetwork(
         return undefined;
     }
     const leases = toLeases([...(dnsmasq ?? []), ...(kea ?? [])]);
+    /** Rows of a search, [] when the firewall does not offer it, undefined when the query failed this time. */
+    const unlessFailed = <R>(rows: R[] | undefined, path: string): R[] | undefined =>
+        rows ?? (ctx.notOffered(path) ? [] : undefined);
+    // A failed lease query leaves the count and the pools unknown: they keep their last values.
+    const leasesKnown =
+        !!unlessFailed(dnsmasq, '/api/dnsmasq/leases/search') && !!unlessFailed(kea, '/api/kea/leases4/search');
     // ARP names the device (vtnet0), Wake-on-LAN and the pools need the interface id (lan)
-    const ifaces =
-        rowsOf(await ctx.fetch<T.SearchResult<T.InterfaceInfo>>('/api/interfaces/overview/interfaces_info')) ?? [];
+    const ifacesPath = '/api/interfaces/overview/interfaces_info';
+    const ifaceRows = rowsOf(await ctx.fetch<T.SearchResult<T.InterfaceInfo>>(ifacesPath));
+    const ifaces = ifaceRows ?? [];
     const ifaceIds = interfaceIdMap(ifaces);
     const deviceIds = new Map<string, string>(
         ifaces.filter(i => i.device && i.identifier).map(i => [i.device!, i.identifier!]),
@@ -602,31 +632,28 @@ export async function pollNetwork(
     const all = [...sightings.values()].sort((a, b) => a.mac.localeCompare(b.mac));
 
     await w.folder('network', 'Network');
-    if (dnsmasq || kea) {
+    if ((dnsmasq || kea) && leasesKnown) {
         await w.state('network.leaseCount', num('DHCP leases'), leases.length);
-        const pools: Pool[] = [];
-        if (dnsmasq) {
-            pools.push(
-                ...dnsmasqPools(
-                    rowsOf(await ctx.fetch<T.SearchResult<T.DnsmasqRange>>('/api/dnsmasq/settings/search_range')) ?? [],
-                ),
-            );
+        const rangesPath = '/api/dnsmasq/settings/search_range';
+        const subnetsPath = '/api/kea/dhcpv4/search_subnet';
+        const ranges = dnsmasq
+            ? unlessFailed(rowsOf(await ctx.fetch<T.SearchResult<T.DnsmasqRange>>(rangesPath)), rangesPath)
+            : [];
+        const subnets = kea
+            ? unlessFailed(rowsOf(await ctx.fetch<T.SearchResult<T.KeaSubnet>>(subnetsPath)), subnetsPath)
+            : [];
+        // Kea pools are mapped to interfaces by their networks. Pools that could not be read are not removed.
+        if (ranges && subnets && (!kea || unlessFailed(ifaceRows, ifacesPath))) {
+            const pools = [...dnsmasqPools(ranges), ...keaPools(subnets, ifaces)];
+            await writeDhcpPools(ctx, poolUsage(pools, leases), ifaces);
         }
-        if (kea) {
-            pools.push(
-                ...keaPools(
-                    rowsOf(await ctx.fetch<T.SearchResult<T.KeaSubnet>>('/api/kea/dhcpv4/search_subnet')) ?? [],
-                    ifaces,
-                ),
-            );
-        }
-        await writeDhcpPools(ctx, poolUsage(pools, leases), ifaces);
     }
+    // without an ARP table every host would appear offline: keep the last values
     if (arp) {
         await w.state('network.arpCount', num('ARP table entries'), arp.filter(a => !a.permanent).length);
+        await w.state('network.onlineCount', num('Hosts online'), all.filter(s => s.online).length);
+        await w.state('network.hosts', json('Known hosts (JSON)'), JSON.stringify(all));
     }
-    await w.state('network.onlineCount', num('Hosts online'), all.filter(s => s.online).length);
-    await w.state('network.hosts', json('Known hosts (JSON)'), JSON.stringify(all));
 
     const wake: WakeIndex = new Map();
     for (const s of all) {
@@ -758,7 +785,7 @@ async function writeOpenVpn(ctx: FeatureContext, rows: T.OpenVpnSession[]): Prom
         await w.channel(p, toStr(head.description) || key);
         await w.state(`${p}.description`, text('Description'), toStr(head.description));
         // a configured but stopped server is listed without a status
-        await w.state(`${p}.running`, indicator('Running', 'indicator.working'), !!toStr(head.status));
+        await w.state(`${p}.running`, indicator('Running'), !!toStr(head.status));
         await w.state(`${p}.clientCount`, num('Connected clients'), clients.length);
         await w.state(
             `${p}.clients`,
@@ -817,7 +844,7 @@ async function writeWireGuard(ctx: FeatureContext, rows: T.WireGuardRow[]): Prom
         await w.state(`${p}.up`, indicator('Tunnel up'), t.status === undefined ? undefined : t.status === 'up');
         await w.state(
             `${p}.listenPort`,
-            { name: 'Listen port', type: 'number', role: 'info.port' },
+            { name: 'Listen port', type: 'number', role: 'value' },
             toNumber(t['listen-port']),
         );
         await w.state(`${p}.peerCount`, num('Peers'), peers.length);

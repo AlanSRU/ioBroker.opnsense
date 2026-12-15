@@ -201,9 +201,14 @@ sendTo('opnsense.0', 'getHosts', {}, res => log(JSON.stringify(res.result)));
 `setRuleEnabled` needs **Firewall rules** and **Allow switching firewall rules on and off** turned on in the instance
 settings, the alias commands need **Firewall aliases** and **Allow adding and removing alias entries**, and
 `serviceAction` needs service control; otherwise they answer with an error.
+`setRuleEnabled` only acts on rules the adapter lists under `firewall.rules`, so rules excluded by "Only rules whose
+description contains" cannot be switched.
 
 ## Known limitations
 
+- **Switching a rule applies all pending rule changes.** The adapter calls OPNsense's filter apply, which also applies
+  rule edits saved in the web interface but not yet applied. Apply or revert those there first. Alias entry changes
+  are not affected.
 - **At most 9999 entries per list.** OPNsense answers firewall rule, ARP, DHCP lease and service queries with at most
   9999 rows when no page size is given, so beyond that the adapter sees only the first 9999. The alias commands are not
   affected: they read the whole alias table.
@@ -238,6 +243,19 @@ the connection is back.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Alan Paris) With certificate fingerprint checking, a connection or TLS handshake that gets no answer now ends after
+  the request timeout. Before, it could hold up all polling and commands.
+- (Alan Paris) A failed network query no longer writes wrong values: the online count, host list, lease count and DHCP
+  pools keep their last values instead of dropping to 0 or being removed.
+- (Alan Paris) Rule switching (state and `setRuleEnabled`) acts only on rules the adapter lists. Rules kept for their
+  history settings, or excluded by the description filter, are refused.
+- (Alan Paris) Names you give to folders and states in the admin are kept on restart.
+- (Alan Paris) Two entries with similar names can no longer end up with the same object id.
+- (Alan Paris) Roles: `running` states use `indicator`, the WireGuard listen port uses `value`.
+- (Alan Paris) README: switching a rule applies all pending rule changes.
+
 ### 0.3.0 (2026-12-12)
 
 - (Alan Paris) **Breaking:** the script commands `aliasAddEntry` / `aliasRemoveEntry` need the new setting "Allow adding
