@@ -247,6 +247,8 @@ the connection is back.
 
 - (Alan Paris) With certificate fingerprint checking, a connection or TLS handshake that gets no answer now ends after
   the request timeout. Before, it could hold up all polling and commands.
+- (Alan Paris) A failed first request (for example a wrong API key or certificate fingerprint) no longer logs
+  "Connected to OPNsense" and briefly sets `info.connection`.
 - (Alan Paris) A failed network query no longer writes wrong values: without the ARP table the online count and host
   list keep their last values, and after a failed lease query the lease count and DHCP pools do, instead of dropping
   to 0 or being removed.
