@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "opnsense",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "news": {
       "0.3.1": {
         "en": "TLS handshakes without an answer now time out; failed network queries keep the last values instead of writing 0 or removing DHCP pools; rule switching only acts on listed rules; names you change on folders and states are kept; fixes for duplicate ids and state roles; a failed first request no longer reports a connection",

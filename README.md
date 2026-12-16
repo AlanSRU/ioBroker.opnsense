@@ -243,7 +243,7 @@ the connection is back.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.3.1 (2026-12-16)
 
 - (Alan Paris) With certificate fingerprint checking, a connection or TLS handshake that gets no answer now ends after
   the request timeout. Before, it could hold up all polling and commands.
