@@ -3,6 +3,19 @@
     "name": "opnsense",
     "version": "0.3.1",
     "news": {
+      "0.3.2": {
+        "en": "A failed lease or ARP query no longer drops or renames hosts in network.hosts, in the getHosts answer or in the Wake-on-LAN lookup: they keep what the last complete poll knew",
+        "de": "Eine fehlgeschlagene Lease- oder ARP-Abfrage entfernt oder benennt keine Hosts mehr um, weder in network.hosts noch in der Antwort von getHosts oder bei Wake-on-LAN: es gilt der Stand der letzten vollständigen Abfrage",
+        "ru": "Неудачный запрос аренд или ARP больше не удаляет и не переименовывает хосты в network.hosts, в ответе getHosts и в поиске для Wake-on-LAN: сохраняются данные последнего полного опроса",
+        "pt": "Uma consulta de concessões ou ARP falhada já não remove nem renomeia hosts em network.hosts, na resposta de getHosts ou na pesquisa de Wake-on-LAN: mantém-se o que o último ciclo completo conhecia",
+        "nl": "Een mislukte lease- of ARP-opvraging verwijdert of hernoemt geen hosts meer in network.hosts, in het antwoord van getHosts of bij Wake-on-LAN: de gegevens van de laatste volledige opvraging blijven gelden",
+        "fr": "Une requête de baux ou ARP échouée ne supprime ni ne renomme plus les hôtes dans network.hosts, dans la réponse de getHosts ou pour le Wake-on-LAN : ils gardent ce que connaissait la dernière interrogation complète",
+        "it": "Una richiesta dei lease o ARP non riuscita non rimuove né rinomina più gli host in network.hosts, nella risposta di getHosts o per il Wake-on-LAN: restano i dati dell'ultima interrogazione completa",
+        "es": "Una consulta de concesiones o ARP fallida ya no elimina ni renombra hosts en network.hosts, en la respuesta de getHosts ni en la búsqueda de Wake-on-LAN: se conserva lo que conocía la última consulta completa",
+        "pl": "Nieudane zapytanie o dzierżawy lub ARP nie usuwa już ani nie zmienia nazw hostów w network.hosts, w odpowiedzi getHosts ani przy Wake-on-LAN: obowiązuje stan ostatniego pełnego odpytania",
+        "uk": "Невдалий запит оренд або ARP більше не видаляє і не перейменовує хости в network.hosts, у відповіді getHosts і в пошуку для Wake-on-LAN: зберігаються дані останнього повного опитування",
+        "zh-cn": "租约或 ARP 查询失败时，不再删除或重命名 network.hosts、getHosts 返回结果以及 Wake-on-LAN 查找中的主机：保留上一次完整轮询的数据"
+      },
       "0.3.1": {
         "en": "TLS handshakes without an answer now time out; failed network queries keep the last values instead of writing 0 or removing DHCP pools; rule switching only acts on listed rules; names you change on folders and states are kept; fixes for duplicate ids and state roles; a failed first request no longer reports a connection",
         "de": "TLS-Handshakes ohne Antwort laufen jetzt in ein Timeout; fehlgeschlagene Netzwerkabfragen behalten die letzten Werte, statt 0 zu schreiben oder DHCP-Pools zu entfernen; Regeln werden nur geschaltet, wenn sie aufgelistet sind; geänderte Namen von Ordnern und Zuständen bleiben erhalten; Korrekturen bei doppelten IDs und Rollen; eine fehlgeschlagene erste Anfrage meldet keine Verbindung mehr",

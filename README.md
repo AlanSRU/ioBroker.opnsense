@@ -245,7 +245,7 @@ the connection is back.
 -->
 ### **WORK IN PROGRESS**
 
-- (Alan Paris) A failed lease query no longer drops or renames hosts in `network.hosts`: the list keeps its last value until the next poll succeeds.
+- (Alan Paris) A failed lease or ARP query no longer drops or renames hosts in `network.hosts`, in the `getHosts` answer or in the Wake-on-LAN lookup: they keep what the last complete poll knew.
 
 ### 0.3.1 (2026-12-16)
 

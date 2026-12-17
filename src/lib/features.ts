@@ -566,7 +566,18 @@ async function writeDhcpPools(
 export async function pollNetwork(
     ctx: FeatureContext,
     opts: PresenceOptions,
-): Promise<{ wake: WakeIndex; sightings: Sighting[]; ifaceIds: Map<string, string> } | undefined> {
+): Promise<
+    | {
+          wake: WakeIndex;
+          sightings: Sighting[];
+          ifaceIds: Map<string, string>;
+          /** ARP and leases both answered: the host list and Wake-on-LAN lookup are complete */
+          hostsKnown: boolean;
+          /** the interface list answered (or is not offered): ifaceIds is complete */
+          ifacesKnown: boolean;
+      }
+    | undefined
+> {
     const { w } = ctx;
     const dnsmasq = rowsOf(await ctx.fetch<T.SearchResult<T.DnsmasqLease>>('/api/dnsmasq/leases/search'));
     const kea = rowsOf(await ctx.fetch<T.SearchResult<T.KeaLease>>('/api/kea/leases4/search'));
@@ -710,7 +721,13 @@ export async function pollNetwork(
         await w.state(`${p}.leaseEnds`, { name: 'Lease ends', type: 'number', role: 'date' }, s?.leaseEnds);
         await w.defineState(`${p}.wake`, button('Wake-on-LAN'));
     }
-    return { wake, sightings: all, ifaceIds };
+    return {
+        wake,
+        sightings: all,
+        ifaceIds,
+        hostsKnown: !!unlessFailed(arp, '/api/diagnostics/interface/search_arp') && leasesKnown,
+        ifacesKnown: !!unlessFailed(ifaceRows, ifacesPath),
+    };
 }
 
 /** MACs of configured devices; anything else under `devices` was removed from the list (or auto-tracked). */

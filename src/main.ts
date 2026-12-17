@@ -303,9 +303,14 @@ class Opnsense extends utils.Adapter {
                     probe: s.presenceProbe ? ip => this.probeHost(ip) : undefined,
                 });
                 if (r) {
-                    this.wake = r.wake;
-                    this.ifaceIds = r.ifaceIds;
-                    this.hosts = r.sightings;
+                    // a failed query leaves its part unknown: getHosts and Wake-on-LAN keep what the last poll knew
+                    this.wake = r.hostsKnown && r.ifacesKnown ? r.wake : new Map([...this.wake, ...r.wake]);
+                    if (r.ifacesKnown) {
+                        this.ifaceIds = r.ifaceIds;
+                    }
+                    if (r.hostsKnown) {
+                        this.hosts = r.sightings;
+                    }
                 }
             });
         }

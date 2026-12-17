@@ -543,6 +543,36 @@ describe('features', () => {
                 expect(fa.states.get('network.hosts')).to.equal(before.states.get('network.hosts'));
             });
 
+            it('reports which part of the host data is complete', async () => {
+                const poll = async (failed?: string): Promise<{ hostsKnown: boolean; ifacesKnown: boolean }> => {
+                    const data: Record<string, unknown> = fixtureData();
+                    if (failed) {
+                        data[failed] = undefined;
+                    }
+                    const r = await F.pollNetwork(ctxFor(new FakeAdapter(), data), opts);
+                    return { hostsKnown: r!.hostsKnown, ifacesKnown: r!.ifacesKnown };
+                };
+                expect(await poll()).to.deep.equal({ hostsKnown: true, ifacesKnown: true });
+                expect(await poll('/api/diagnostics/interface/search_arp')).to.deep.equal({
+                    hostsKnown: false,
+                    ifacesKnown: true,
+                });
+                expect(await poll('/api/dnsmasq/leases/search')).to.deep.equal({
+                    hostsKnown: false,
+                    ifacesKnown: true,
+                });
+                expect(await poll('/api/interfaces/overview/interfaces_info')).to.deep.equal({
+                    hostsKnown: true,
+                    ifacesKnown: false,
+                });
+                // an ARP table the API user may not read is not a failure: the leases are the whole host list
+                const data: Record<string, unknown> = fixtureData();
+                delete data['/api/diagnostics/interface/search_arp'];
+                const r = await F.pollNetwork(ctxFor(new FakeAdapter(), data), opts);
+                expect(r!.hostsKnown).to.equal(true);
+                expect(r!.sightings.length).to.be.above(0);
+            });
+
             it('Dnsmasq ranges: pools', async () => {
                 const fa = await afterFailure('/api/dnsmasq/settings/search_range');
                 expect(fa.objects.has('network.dhcp.lan.size')).to.equal(true);
