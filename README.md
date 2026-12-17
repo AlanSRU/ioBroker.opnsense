@@ -243,6 +243,10 @@ the connection is back.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (Alan Paris) A failed lease query no longer drops or renames hosts in `network.hosts`: the list keeps its last value until the next poll succeeds.
+
 ### 0.3.1 (2026-12-16)
 
 - (Alan Paris) With certificate fingerprint checking, a connection or TLS handshake that gets no answer now ends after

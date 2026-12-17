@@ -536,6 +536,13 @@ describe('features', () => {
                 expect(fa.objects.has('network.dhcp.lan.size')).to.equal(true);
             });
 
+            it('Dnsmasq leases: host list', async () => {
+                const before = new FakeAdapter();
+                await F.pollNetwork(ctxFor(before, fixtureData()), opts);
+                const fa = await afterFailure('/api/dnsmasq/leases/search');
+                expect(fa.states.get('network.hosts')).to.equal(before.states.get('network.hosts'));
+            });
+
             it('Dnsmasq ranges: pools', async () => {
                 const fa = await afterFailure('/api/dnsmasq/settings/search_range');
                 expect(fa.objects.has('network.dhcp.lan.size')).to.equal(true);

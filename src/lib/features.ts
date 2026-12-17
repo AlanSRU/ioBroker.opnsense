@@ -652,7 +652,10 @@ export async function pollNetwork(
     if (arp) {
         await w.state('network.arpCount', num('ARP table entries'), arp.filter(a => !a.permanent).length);
         await w.state('network.onlineCount', num('Hosts online'), all.filter(s => s.online).length);
-        await w.state('network.hosts', json('Known hosts (JSON)'), JSON.stringify(all));
+        // the host list also names hosts by their leases: a failed lease query would drop and rename hosts
+        if (leasesKnown) {
+            await w.state('network.hosts', json('Known hosts (JSON)'), JSON.stringify(all));
+        }
     }
 
     const wake: WakeIndex = new Map();
