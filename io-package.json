@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "opnsense",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "news": {
       "0.3.2": {
         "en": "A failed lease or ARP query no longer drops or renames hosts in network.hosts, in the getHosts answer or in the Wake-on-LAN lookup: they keep what the last complete poll knew",
